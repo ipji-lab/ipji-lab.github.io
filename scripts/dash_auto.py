@@ -35,7 +35,7 @@ def fetch(kind, lawd, ym):
         calls += 1
         root = ET.fromstring(body)
         code = (root.findtext(".//resultCode") or "").strip()
-        if code not in ("000", "00"): raise RuntimeError(f"API 오류 {kind} {lawd} {ym}: {root.findtext('.//resultMsg')}")
+        if code not in ("000", "00"): raise RuntimeError(f"API 오류 {kind} {lawd} {ym}: {root.findtext('.//resultMsg')} · 코드 {code or '-'} · {root.tag} {root.findtext('.//errMsg')} {root.findtext('.//returnAuthMsg')} {root.findtext('.//returnReasonCode')}")   # 공통 오류 응답(키 만료·한도 초과 등)은 resultCode가 없어 사유를 따로 적음
         items = root.findall(".//item")
         for it in items:
             g = lambda k: (it.findtext(k) or "").strip()

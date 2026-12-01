@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.0.5';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.0.6';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -143,7 +143,7 @@ function schFind(q){   // 이름 일부로 찾기: 앞에서 맞는 것 먼저(�
   return A.concat(B).slice(0,4); }
 function schSet(h){ S.sch=h?{n:h.n, m:new Map(h.L)}:null; S.sort=h?'sch':(S.sort==='sch'?'score':S.sort); S.view='list'; S.sel=null; LMORE=300; refresh(); try{ if(typeof NV!=='undefined'&&NV) nvSch(); }catch(e){}
   if(h){ sheetTo('half'); setTimeout(()=>{ if(S.sch) fitCx(CX.filter(c=>S.sch.m.has(c.id)&&passes(c)).concat(schPt(S.sch.n))); }, 380); } }   // 목록 판이 자리 잡은 뒤에 지도를 맞춤(학교 위치도 함께)
-function schGo(n){ try{ const d=skOf(n); if(!d||!d.la||typeof NV==='undefined'||!NV) return; S.view='list'; NV.setZoom(Math.max(NV.getZoom(),16),false); NV.setCenter(new naver.maps.LatLng(+d.la,+d.lo)); nvSch(); }catch(e){} }   // v3.0.4 배정 단지 목록이 없는 학교(중·고·사립초)를 검색에서 고르면 지도를 학교 위치로 옮김(연구원 ’26.12.1)
+function schGo(n){ try{ const d=skOf(n); if(!d||!d.la||typeof NV==='undefined'||!NV) return; S.view='list'; window.NVKEEP=1; NV.setZoom(Math.max(NV.getZoom(),16),false); NV.setCenter(new naver.maps.LatLng(+d.la,+d.lo)); nvSch(); }catch(e){} }   // v3.0.4 배정 단지 목록이 없는 학교(중·고·사립초)를 검색에서 고르면 지도를 학교 위치로 옮김(연구원 ’26.12.1)
 function schOpen(n){ const L=((X&&X.sch&&X.sch[n])||[]).filter(r=>CXI.has(r[0])); if(L.length) schSet({n,L}); }
 const schPt=n=>{ const v=X&&X.sl&&X.sl[n]; return Array.isArray(v)?[{lat:+v[0],lon:+v[1],mla:+v[0],mlo:+v[1]}]:[]; };
 const schMin=c=>{ const v=S.sch&&S.sch.m.get(c.id); return v==null?'도보권 밖':'도보 '+v+'분'; };
@@ -1926,7 +1926,7 @@ function nvInit(){
   NvLayer.prototype.onRemove=function(){ this.el.remove(); };
   NVL=new NvLayer(); NVL.setMap(NV);
   let lastZ=null; naver.maps.Event.addListener(NV,'idle',()=>{ const z=NV.getZoom(); if (z!==lastZ || z>NDZ){ lastZ=z; nvMarkers(); } nvView(); });   // v3.0.1: 단지 단계에서는 이동이 끝날 때도 화면 안 마커만 갱신 · v3.0.10 목록 = 지금 보는 지도 안 단지
-  naver.maps.Event.once(NV,'idle',()=>{ if (!S.sel && !S.sch && NV.getZoom()>NGZ) NV.setZoom(NGZ,false); });   /* v2.6.1 뒤: 학교로 찾는 중에는 건드리지 않음(화면이 뒤에 떠 있다가 처음 움직일 때 학교 확대가 되돌려지던 경우) */   // v1.2.2 첫 화면은 시군구 평균
+  naver.maps.Event.once(NV,'idle',()=>{ if (!S.sel && !S.sch && !window.NVKEEP && NV.getZoom()>NGZ) NV.setZoom(NGZ,false); });   /* v2.6.1 뒤: 학교로 찾는 중에는 건드리지 않음(화면이 뒤에 떠 있다가 처음 움직일 때 학교 확대가 되돌려지던 경우) */   // v1.2.2 첫 화면은 시군구 평균
   $('zin').onclick=()=>NV.setZoom(NV.getZoom()+1,true);
   $('zout').onclick=()=>NV.setZoom(NV.getZoom()-1,true);
   $('zfit').onclick=()=>nvFit(null); document.querySelectorAll('.zrg').forEach(b=>b.onclick=()=>nvFit(b.dataset.rg,b.dataset.gu));

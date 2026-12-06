@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.0.7';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.0.8';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -207,7 +207,7 @@ function openSchool(n){ const d=skOf(n); if(!d) return; const ov=$('ovPrice'), M
   const g=Array.isArray(d.g)?d.g.map(v=>+v||0):[], gm=Math.max(1,...g);
   const gch=g.length&&g.some(v=>v>0)?`<section class="sksec"><h3>학년별 학생 수</h3><div class="skg" role="img" aria-label="${g.map((v,i)=>`${i+1}학년 ${v}명`).join(', ')}">${g.map((v,i)=>`<div class="skc" title="${i+1}학년 ${v}명"><span class="skv num">${v}</span><span class="skbar"><i style="height:${Math.max(2,Math.round(v/gm*100))}%"></i></span><span class="skx">${i+1}학년</span></div>`).join('')}</div></section>`:'';
   const mv=(d.mi!=null&&d.mo!=null)?(()=>{ const mx=Math.max(1,d.mi,d.mo), net=d.mi-d.mo; return `<section class="sksec"><h3>전입·전출 <small>지난 학년도</small></h3><div class="skr"><span>전입</span><span class="skb"><i style="width:${Math.round(d.mi/mx*100)}%"></i></span><b class="num">${d.mi}명</b></div><div class="skr"><span>전출</span><span class="skb"><i class="o" style="width:${Math.round(d.mo/mx*100)}%"></i></span><b class="num">${d.mo}명</b></div><p class="skn">${net>0?`전입이 ${net}명 많음`:net<0?`전출이 ${-net}명 많음`:'전입과 전출이 같음'}</p></section>`; })():'';
-  const cr=d.cr?`<section class="sksec"><h3>특목·자사고 진학 <small>’23~’25 졸업생</small></h3><p class="skhero num">${d.cr[0].toFixed(1)}<small>%</small></p>${d.cr[1]?skMeter(d.cr[1],'특목·자사고 진학률'):'<p class="skn">졸업생이 적어 순위 없음</p>'}<p class="skn">과학고 ${d.cr[2]} · 외고·국제고 ${d.cr[3]} · 자사고 ${d.cr[4]} · 졸업생 ${(+d.cr[5]).toLocaleString()}명</p></section>`:'';
+  const cr=d.cr?`<section class="sksec"><h3>특목·자사고 진학 <small>’23~’26 졸업생</small></h3><p class="skhero num">${d.cr[0].toFixed(1)}<small>%</small></p>${d.cr[1]?skMeter(d.cr[1],'특목·자사고 진학률'):'<p class="skn">졸업생이 적어 순위 없음</p>'}<p class="skn">과학고 ${d.cr[2]} · 외고·국제고 ${d.cr[3]} · 자사고 ${d.cr[4]} · 졸업생 ${(+d.cr[5]).toLocaleString()}명</p></section>`:'';
   const ac=d.ac?`<section class="sksec"><h3>학업성취 <small>${d.l==='m'?'핵심과목 평균 점수':'성취도 A 비율'}</small></h3><p class="skhero num">${d.l==='m'?d.ac[0].toFixed(1)+'<small>점</small>':d.ac[0].toFixed(1)+'<small>%</small>'}</p>${d.ac[1]?skMeter(d.ac[1],'학업성취'):''}</section>`:'';
   const hs=d.l==='h'?(d.au?`<p class="skn">광주 어디서나 지원하는 자율형 공립고</p>`:(d.hn?`<p class="skn">배정 가능 중학교 ${d.hn[0]?`남학생 ${d.hn[0]}곳`:''}${d.hn[0]&&d.hn[1]?' · ':''}${d.hn[1]?`여학생 ${d.hn[1]}곳`:''}</p>`:'')):'';
   ov.innerHTML=`<div class="drawer sk" role="dialog" aria-modal="true" aria-labelledby="skT"><div class="dh"><h2 id="skT">${xEsc(n)}</h2><button class="back" id="pClose" aria-label="닫기">✕</button></div><div class="db">
@@ -216,7 +216,7 @@ function openSchool(n){ const d=skOf(n); if(!d) return; const ov=$('ovPrice'), M
     ${(d.l==='e'&&d.f!=='공립')||d.nz?`<p class="sknz"><b>통학구역 없음</b>주소로 배정되는 학교가 아닙니다. 어느 아파트에 살든 학교가 내는 신입생 모집 공고를 보고 지원합니다.</p>`:''}
     ${tiles?`<div class="sktiles">${tiles}</div>`:''}
     ${cr}${ac}${hs}${gch}${mv}
-    <p class="note">출처: 학교알리미 공시(’26)${d.cr?' · 졸업생 진로(’23~’25 합산)':''}${d.ac?' · 교과별 학업성취(’26)':''}${d.l==='h'&&(d.hn||d.au)?' · 광주진로진학지원센터 배정가능고교(’26학년도)':''}</p>
+    <p class="note">출처: 학교알리미 공시(’26)${d.cr?' · 졸업생 진로(’23~’26 합산)':''}${d.ac?' · 교과별 학업성취(’26)':''}${d.l==='h'&&(d.hn||d.au)?' · 광주진로진학지원센터 배정가능고교(’26학년도)':''}</p>
   </div></div>`;
   $('pClose').onclick=()=>ov.hidden=true; ov.onclick=e=>{ if(e.target===ov) ov.hidden=true; };
   if($('skGo')) $('skGo').onclick=()=>{ ov.hidden=true; schOpen(n); };

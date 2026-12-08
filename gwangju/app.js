@@ -17,7 +17,8 @@ const APPV='v3.1.4';   // 화면에 보이는 버전(상단·평가기준 아래
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
-const DN=(()=>{ const rows=CX.map(c=>{ const d=String(c.dong||'').replace(/\(.*\)$/,''); let m=String(c.n||'').replace(/^광주(광역시)?\s*/,'').trim().replace(/(?<![A-Za-z])[a-z]{2,5}(?![A-Za-z])/g,s=>s.toUpperCase());   /* v3.1.4 영문 소문자 낱말은 대문자로 */ if(d&&m.startsWith(d)&&m.length>d.length+1) m=m.slice(d.length).trim(); let t=m.replace(/\s*아파트$/,''); if(t.replace(/\s/g,'').length<3) t=m;   /* '삼성아파트'·'현대아파트'처럼 두 글자 이름은 '아파트'를 남김 */ return [c.id,d,m,t]; });
+const upLat=s=>String(s||'').replace(/(?<![A-Za-z])[a-z]{2,5}(?![A-Za-z])/g,x=>x.toUpperCase());   // v3.1.4 영문 소문자 낱말은 대문자로(sk건설 → SK건설, 상무 sk view → 상무 SK VIEW)
+const DN=(()=>{ const rows=CX.map(c=>{ const d=String(c.dong||'').replace(/\(.*\)$/,''); let m=String(c.n||'').replace(/^광주(광역시)?\s*/,'').trim(); m=upLat(m); if(d&&m.startsWith(d)&&m.length>d.length+1) m=m.slice(d.length).trim(); let t=m.replace(/\s*아파트$/,''); if(t.replace(/\s/g,'').length<3) t=m;   /* '삼성아파트'·'현대아파트'처럼 두 글자 이름은 '아파트'를 남김 */ return [c.id,d,m,t]; });
   const k=new Map(); rows.forEach(r=>k.set(r[1]+'|'+r[3],(k.get(r[1]+'|'+r[3])||0)+1)); return new Map(rows.map(r=>[r[0],[r[1], k.get(r[1]+'|'+r[3])>1?r[2]:r[3]]])); })();
 const dnParts=c=>DN.get(c.id)||[String(c.dong||'').replace(/\(.*\)$/,''), String(c.n||'')];
 const dn=c=>{ const [d,m]=dnParts(c); return d?`${d} ${m}`:m; };
@@ -1084,7 +1085,7 @@ function renderDetail(){
       ${(()=>{ const w=capWhy(c,g); return w?`<div class="gbase">${w}</div>`:''; })()}
       <div class="ghist" id="xGh" hidden></div>
     </section>
-    <div class="dinfo">${factsHTML(c)}${(c.b||c.offi)?`<div class="dmeta">${c.b?`시공 ${c.b}`:''}${c.b&&c.offi?' · ':''}${c.offi?'같은 건물에 오피스텔 있음(세대수는 아파트만)':''}</div>`:''}<div class="tags">${tagsShow(c)}</div></div>
+    <div class="dinfo">${factsHTML(c)}${(c.b||c.offi)?`<div class="dmeta">${c.b?`시공 ${xEsc(upLat(c.b))}`:''}${c.b&&c.offi?' · ':''}${c.offi?'같은 건물에 오피스텔 있음(세대수는 아파트만)':''}</div>`:''}<div class="tags">${tagsShow(c)}</div></div>
     ${(c.M&&c.M.length)?`<section class="sec"><h2>보정 감점 <span style="font-weight:500;color:var(--muted);font-size:12px">시장에서 할인되는 단지 특성</span></h2><div>${c.M.map(m=>`<div class="it"><span class="in">${m[0]}</span>${m[1]<0?`<span class="iv num" style="color:var(--accent)">+${f1(-m[1])}</span>`:`<span class="iv num" style="color:var(--bad-text)">−${f1(m[1])}</span>`}<span class="ir">${mTx(m[2])}</span></div>`).join('')}</div></section>`:'<p class="note">보정 감점 없음(복도식·나홀로·소음·유해업소 등 해당 없음)</p>'}
     <section class="pros"><div class="p"><h3>장점</h3><ul>${pro}</ul></div><div class="c"><h3>약점</h3><ul>${con}</ul></div></section>
     ${S.mine?'':altsHTML(c)}

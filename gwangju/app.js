@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.1.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.1.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -162,6 +162,10 @@ const NVS=new Map();
 // v3.1.0 연구원(’26.12.8 '학교들이 지도에 떠서 어지러움, 버튼 하나로 다 사라지게'): 지도 오른쪽 '학교' 버튼으로 켜고 끔. 처음엔 켬, 이 브라우저에 기억. 끈 동안에도 고른 초등학교·검색한 학교는 표시
 let SCHON=true, SKFOCUS=null, FITALL=()=>{}; try{ SCHON=localStorage.getItem('ipji_sch')!=='0'; }catch(e){}
 function schBtn(){ const b=$('zsch'); if(b) b.setAttribute('aria-pressed',SCHON?'true':'false'); }
+// v3.1.2 연구원(’26.12.8 '축소 화면에서 학교를 누르면 반응이 없음 → 바로 확대, 학군이 가장 좋은 학군지로'): 교육환경 점수 중앙값이 가장 높은 행정동(단지 5곳 이상, 지금 자료로는 봉선2동) 가운데
+let SCHBEST=null; function schBest(){ if(SCHBEST) return SCHBEST; const G=new Map(); CX.forEach(c=>{ const e=c.area&&c.area.S; if(e==null||!c.lat||c.nj) return; const k=c.gu+' '+(c.hd||c.dong); if(!G.has(k)) G.set(k,[]); G.get(k).push(c); });
+  let best=null, bv=-1; G.forEach(L=>{ if(L.length<5) return; const v=L.map(c=>c.area.S).sort((a,b)=>a-b), m=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2; if(m>bv){ bv=m; best=L; } });
+  if(best) SCHBEST=[best.reduce((s,c)=>s+c.lat,0)/best.length, best.reduce((s,c)=>s+c.lon,0)/best.length]; return SCHBEST; }
 let SZ=null, SZP=null, NVZn=null; const NVZ=[];
 function szLoad(){ if(SZ) return Promise.resolve(SZ); if(SZP) return SZP; if(!(X&&typeof X.szf==='string'&&/^data\/sz\.json\.gz\?v=[0-9a-f]+$/.test(X.szf)&&window.__loadGz)) return Promise.resolve(null);
   SZP=window.__loadGz(X.szf).then(d=>{ SZ=(d&&typeof d==='object')?d:{}; return SZ; }).catch(()=>{ SZP=null; return null; }); return SZP; }
@@ -782,6 +786,7 @@ function capWhy(c,g){   // v1.9.2: 등급 사유 한두 문장(연구원 11.9 '�
   if (c.rent&&!S.mine) return '임대 단지는 순위에서 빼고, 점수를 분양 단지의 등급 기준선에 맞춰 매깁니다(최고 4등급).';
   const g0=c.grade0??g, pct0=Math.round(c.rk0?100*(c.rk0-.5)/c.n0:(c.pct0??c.pct)), band=`${g0}등급 구간은 점수 상위 ${g0>1?CUTS[g0-2]+'~':''}${CUTS[g0-1]}%`;
   const edge=c.edge?' 등급 경계에 가까워 비중을 조금만 바꿔도 한 단계 달라질 수 있습니다.':'';
+  if (c.hold!=null&&!S.mine) return `이번 계산은 ${c.hold}등급이지만, 같은 쪽으로 두 번 잇달아 나와야 바꿔 ${g}등급을 유지합니다.`;   // v3.1.2 등급 경계 완충
   if (g===g0) return edge.trim();   // v2.0.2 연구원(11.10): '1등급 구간은 점수 상위 4%' 같은 뜻 없는 소개 문장 삭제 — 조건에 걸리지 않은 단지는 사유 칸을 비움   // v1.9.5 점검: 바로 위 순위 줄에 '상위 %'가 있어 숫자 반복 안 함
   if (c.why==='mktup') return `점수로는 ${g0}등급이지만, 자리값(상위 ${pp(c.pxp)})과 ㎡당 실거래가(상위 ${pp(c.rpp)})가 모두 ${g}등급 수준이라 한 단계 올려 ${g}등급입니다.`;
   if (c.why==='newmkt') return `점수로는 ${g0}등급이지만, 입주 10년 안 400세대 이상 단지이고 ㎡당 실거래가가 상위 ${pp(c.rpp)}(${pg(c.rpp)}등급 가격대)라 ${g}등급입니다.`;
@@ -1933,7 +1938,10 @@ function nvInit(){
   $('zin').onclick=()=>NV.setZoom(NV.getZoom()+1,true);
   $('zout').onclick=()=>NV.setZoom(NV.getZoom()-1,true);
   FITALL=()=>nvFit(null); if($('zfit')) $('zfit').onclick=FITALL;
-  { const zs=$('zsch'); if(zs){ zs.hidden=false; schBtn(); zs.onclick=()=>{ SCHON=!SCHON; SKFOCUS=null; try{ localStorage.setItem('ipji_sch',SCHON?'1':'0'); }catch(e){} schBtn(); nvSch(); gcEv({path:'ui/sch-'+(SCHON?'on':'off'), title:'학교 표시 '+(SCHON?'켬':'끔'), event:true}); }; } }
+  { const zs=$('zsch'); if(zs){ zs.hidden=false; schBtn(); zs.onclick=()=>{ const far=NV.getZoom()<=NDZ; SKFOCUS=null;
+      if(far){ SCHON=true; const b=schBest(); window.NVKEEP=1; NV.setZoom(NDZ+1,false); if(b) NV.setCenter(new naver.maps.LatLng(b[0],b[1])); }   // 축소 화면(학교 아이콘이 안 보이는 단계): 켜고 학군지로 확대
+      else SCHON=!SCHON;
+      try{ localStorage.setItem('ipji_sch',SCHON?'1':'0'); }catch(e){} schBtn(); nvSch(); gcEv({path:'ui/sch-'+(far?'go':SCHON?'on':'off'), title:far?'학교 버튼 → 학군지로 확대':'학교 표시 '+(SCHON?'켬':'끔'), event:true}); }; } }
   document.querySelectorAll('.zrg').forEach(b=>b.onclick=()=>nvFit(b.dataset.rg,b.dataset.gu));
   $('attrib').hidden=true;
   nvFit(); nvMarkers();

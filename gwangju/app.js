@@ -13,11 +13,11 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.1.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.1.4';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
-const DN=(()=>{ const rows=CX.map(c=>{ const d=String(c.dong||'').replace(/\(.*\)$/,''); let m=String(c.n||'').replace(/^광주(광역시)?\s*/,'').trim(); if(d&&m.startsWith(d)&&m.length>d.length+1) m=m.slice(d.length).trim(); let t=m.replace(/\s*아파트$/,''); if(t.replace(/\s/g,'').length<3) t=m;   /* '삼성아파트'·'현대아파트'처럼 두 글자 이름은 '아파트'를 남김 */ return [c.id,d,m,t]; });
+const DN=(()=>{ const rows=CX.map(c=>{ const d=String(c.dong||'').replace(/\(.*\)$/,''); let m=String(c.n||'').replace(/^광주(광역시)?\s*/,'').trim().replace(/(?<![A-Za-z])[a-z]{2,5}(?![A-Za-z])/g,s=>s.toUpperCase());   /* v3.1.4 영문 소문자 낱말은 대문자로 */ if(d&&m.startsWith(d)&&m.length>d.length+1) m=m.slice(d.length).trim(); let t=m.replace(/\s*아파트$/,''); if(t.replace(/\s/g,'').length<3) t=m;   /* '삼성아파트'·'현대아파트'처럼 두 글자 이름은 '아파트'를 남김 */ return [c.id,d,m,t]; });
   const k=new Map(); rows.forEach(r=>k.set(r[1]+'|'+r[3],(k.get(r[1]+'|'+r[3])||0)+1)); return new Map(rows.map(r=>[r[0],[r[1], k.get(r[1]+'|'+r[3])>1?r[2]:r[3]]])); })();
 const dnParts=c=>DN.get(c.id)||[String(c.dong||'').replace(/\(.*\)$/,''), String(c.n||'')];
 const dn=c=>{ const [d,m]=dnParts(c); return d?`${d} ${m}`:m; };
@@ -258,7 +258,7 @@ function xSrc(){ if(!X) return []; const o=[]; const ym=y=>`’${String(y).slice
 function xFill(c){   // 단지 상세의 부가 자료 자리 채우기(자료를 아직 못 받았으면 받은 뒤에)
   if(!X){ xLoad().then(x=>{ if(x && S.view==='detail' && S.sel===c.id) xFill(c); }); return; }
   const g=document.getElementById('xGh'); if(g){ const h=ghHTML(c); g.innerHTML=h; g.hidden=!h; }
-  const m=mgOf(c), f=document.getElementById('xMgF'); if(f && m){ f.innerHTML=`<span class="fl">관리비 · ${m.A}㎡</span><b class="fv num">월 ${m.man.toFixed(1)}만원</b><span class="fs">${m.per}${m.med?` · 중위 ${m.med.toFixed(1)}만`:''}</span>`; f.classList.add('mg'); }
+  const m=mgOf(c), f=document.getElementById('xMgF'); if(f && m){ f.innerHTML=`<span class="fl">관리비 · ${m.A}㎡</span><b class="fv num">월 ${m.man.toFixed(1)}만원</b>${m.med?`<span class="fs">광주 중위 ${m.med.toFixed(1)}만</span>`:''}`; f.classList.add('mg'); }   // v3.1.4 관리비 기간(모든 단지 같음)은 자료 출처에만
   document.querySelectorAll('[data-schg]').forEach(b=>{ const n=b.querySelector('.fv')&&b.querySelector('.fv').textContent; if(!b.dataset.schg && n && X.sch && X.sch[n]){ b.dataset.schg=n; b.disabled=false; const fs=b.querySelector('.fs'); if(fs) fs.textContent+=' ›'; } });   // 자료가 늦게 오면 그때 누를 수 있게
   // v2.9.6 연구원(’26.11.22): 요약 아래 '중학교 후보·고등학교 후보' 칩은 뺌(학교 정보는 지도·검색·초등학교 줄에서 엶)
   if(f && !m && X.mg){ const late=(()=>{ const Y=(X.mg&&X.mg.ym||[]).map(Number).sort(); const y=Y[Y.length-1], mv=+c.ym||0; return y&&mv&&y<(Math.floor(mv/100)+1)*100+mv%100; })(); const v=f.querySelector('.fv'); if(v) v.textContent=late?'입주 1년 안':'공개 자료 없음'; f.classList.add('na'); }   // v2.9.0 빈칸 대신 이유
@@ -267,7 +267,7 @@ function xFill(c){   // 단지 상세의 부가 자료 자리 채우기(자료�
 function factsHTML(c){
   const ym=c.ym?String(c.ym):'', pk=pkU(c), m=/^\s*(\S+초)까지\s*(?:도보 약 (\d+)분)?/.exec((c.raw&&c.raw.S1t)||''), sn=m?m[1]:null, sk=sn&&X&&X.sch&&X.sch[sn]?sn:null;
   const cell=(l,v,s,a='')=>`<div class="fc"${a}><span class="fl">${l}</span><b class="fv num">${v}</b>${s?`<span class="fs">${s}</span>`:''}</div>`;
-  return `<div class="facts">${cell('세대수',`${c.u.toLocaleString()}세대`)}${cell('입주',ym?`${ym.slice(0,4)}.${ym.slice(4)}`:`${c.y}년`,c.age>0?`${c.age}년차`:'올해 입주')}${(()=>{ if(pk!=null) return cell('주차',`세대당 ${pk}대`); const e=/세대당\s*([\d.]+)대\s*\(추정\)/.exec((c.raw&&c.raw.C2)||''); return e?cell('주차',`세대당 ${(+e[1]).toFixed(1)}대`,'추정'):cell('주차','자료 없음'); })()}${cell('용적률·건폐율',`${c.far?Math.round(c.far)+'%':'–'} · ${c.bcr?c.bcr+'%':'–'}`,c.far&&c.fe?'용적률 추정':'')}`
+  return `<div class="facts">${cell('세대수',`${c.u.toLocaleString()}세대`)}${cell('입주',ym?`${ym.slice(0,4)}.${ym.slice(4)}`:`${c.y}년`,c.age>0?`${c.age}년차`:'올해 입주')}${(()=>{ if(pk!=null) return cell('세대당 주차',`${pk}대`); const e=/세대당\s*([\d.]+)대\s*\(추정\)/.exec((c.raw&&c.raw.C2)||''); return e?cell('세대당 주차',`${(+e[1]).toFixed(1)}대`,'추정'):cell('주차','자료 없음'); })()}${cell(c.far&&c.fe?'용적률 추정':'용적률',c.far?Math.round(c.far)+'%':'–',c.bcr?'건폐율 '+c.bcr+'%':'')}`   /* v3.1.4 좁은 화면에서 값이 두 줄로 나뉘던 것: 단위는 이름에, 건폐율은 아랫줄로 */
     + (sn?`<button type="button" class="fc fbtn" data-schg="${xEsc(sk||'')}"${sk?'':' disabled'}><span class="fl">초등학교</span><b class="fv">${xEsc(sn)}</b><span class="fs">${m[2]?'도보 '+m[2]+'분':''}${sk?' ›':''}</span></button>`:cell('초등학교','미확인'))
     + `<div class="fc" id="xMgF"><span class="fl">관리비 · ${mgA(c)}㎡</span><b class="fv">–</b></div></div>`; }
 // 최근 본 단지(이 기기 안에만 저장, 서버로 보내지 않음)
@@ -741,7 +741,7 @@ const inVB=c=>!VB || (c.lat>=VB[0] && c.lat<=VB[2] && c.lon>=VB[1] && c.lon<=VB[
 function renderPanel(){
   syncHash(); vdetSet();
   if (S.view==='detail' && S.sel) return renderDetail();
-  $('pbody').onscroll=null;
+  $('pbody').onscroll=null; $('ptop').classList.remove('isd');
   const all=visible(), list=S.sch?all:all.filter(inVB), nf=list.filter(c=>c.final).length;   // v2.6.0 학교로 찾을 때는 지도 범위와 상관없이 그 학교 단지를 모두 보여 줌
   $('ptop').innerHTML = `<span class="cnt">${!S.sch&&VB&&list.length<all.length?'지도 안 ':''}<b class="num">${list.length.toLocaleString()}</b>곳${S.mine?(S.mine.prod==='gap'?' · 갭 '+eok(S.mine.cash)+' 안':` · 예산 ${eok(S.mine.maxP/10000)} 이하`):''}</span>
     <span class="sortWrap"><select id="sort" aria-label="정렬">${S.sch?'<option value="sch">통학 가까운 순</option>':''}<option value="score">${S.mine?'내 점수순':'등급순'}</option>${S.mine?'<option value="gscore">등급순(등급 안에서 내 점수순)</option>':''}<option value="loc">입지점수순</option><option value="gap">저평가 큰 순</option><option value="price">가격 낮은 순</option><option value="turn">거래 활발 순</option></select></span>`;
@@ -1056,7 +1056,7 @@ function openUp(id){
 function renderDetail(){
   const c=CX.find(x=>x.id===S.sel), g=gradeOf(c);
   $('ptop').innerHTML = `<button class="back wide" id="back" aria-label="목록으로">‹ 목록</button><span></span><span></span>`;
-  $('back').onclick=()=>{S.view='list'; S.sel=null; drawMarkers(); renderPanel();};
+  $('back').onclick=()=>{S.view='list'; S.sel=null; drawMarkers(); renderPanel();}; $('ptop').classList.add('isd');
   const areas = AREAS.map((a,i)=>{
     const v=c.area[a], open=S.openCat===a, full=c.afull[a];
     const its = Object.keys(IN[a]).map(k=>(a==='S'&&SGRP[k]?`<div class="sgh">${SGRP[k]}</div>`:'')+itemRow(c,k,a==='S'?SNAME[k]:null)).join('');
@@ -1075,10 +1075,10 @@ function renderDetail(){
   const priceTop = bpi ? `<div class="ptop3"><span class="v num">분양가 ${eok(bpi.top)}원</span><span class="s">전용 ${Math.floor(bpi.ex)}㎡ 분양 최고가 · 최근 1년 매매 없음</span></div>`
     : (mt?'':`<div class="ptop3"><span class="s">${c.rent?'임대 단지라 매매 거래가 없습니다':'최근 1년 매매 거래가 없습니다'}</span></div>`);
   $('pbody').innerHTML = `<div class="detail">
-    <div><div class="dtitle"><h1${lwOf(c,13)?' class="lw"':''}>${dn(c)}</h1><button class="star sh" id="dShare" aria-label="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}" title="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}">${LINK_ICON}</button><span class="stc" id="stc"></span><button class="star ${inCmp?'on':''}" id="star" aria-pressed="${inCmp}" aria-label="${inCmp?'비교함에서 빼기':'비교함에 담기'}" title="${inCmp?'비교함에서 빼기':'비교함에 담기'}">${inCmp?'★':'☆'}</button></div>
+    <div><div class="dtitle"><button type="button" class="back dbk" data-back aria-label="목록으로">‹</button><h1${lwOf(c,13)?' class="lw"':''}>${dn(c)}</h1><button class="star sh" id="dShare" aria-label="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}" title="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}">${LINK_ICON}</button><span class="stc" id="stc"></span><button class="star ${inCmp?'on':''}" id="star" aria-pressed="${inCmp}" aria-label="${inCmp?'비교함에서 빼기':'비교함에 담기'}" title="${inCmp?'비교함에서 빼기':'비교함에 담기'}">${inCmp?'★':'☆'}</button></div>
       <div class="dstat" id="dstat" hidden></div>
       <div class="dmeta daddr"><span>${c.gu} ${c.addr||''}</span></div>${FAVSHOW&&FAVSHOW.id===c.id?`<p class="favn">지난번 본 뒤 ${FAVSHOW.t}</p>`:''}</div>
-    <nav class="dtabs" id="dtabs" aria-label="상세 바로가기"><span class="dtt">${dn(c)}${g!=null?` · ${g}등급`:''}</span><span class="dtb"><button type="button" data-go="dsSum">요약</button><button type="button" data-go="dsArea">점수</button><button type="button" data-go="dsPrice">실거래</button><button type="button" data-go="dsTr">교통</button><button type="button" data-go="dsTown">동네</button></span></nav>
+    <nav class="dtabs" id="dtabs" aria-label="상세 바로가기"><span class="dtt"><button type="button" class="back dbk" data-back aria-label="목록으로">‹</button><span class="dttn">${dn(c)}${g!=null?` · ${g}등급`:''}</span></span><span class="dtb"><button type="button" data-go="dsSum">요약</button><button type="button" data-go="dsArea">점수</button><button type="button" data-go="dsPrice">실거래</button><button type="button" data-go="dsTr">교통</button><button type="button" data-go="dsTown">동네</button></span></nav>
     <section class="hero" id="dsSum">
       <div class="ghead">${g==null?`<span class="gnum tent">${c.rent&&!S.mine?'임대':'산출 전'}</span>`:`<span class="gnum" style="background:${gCol(g)};color:${gInk(g)}">${g}등급</span>`}<span class="gwhere">${g==null?(c.rent&&!S.mine?`종합 등급 없음 · 입지 ${c.locG??'-'}등급`:'잠정 평가'):(()=>{ if (c.rent&&!S.mine) return `<span class="nw">임대 단지 · 순위 제외</span><span class="gtot">종합점수 ${f1(tot)}점${(!S.locMode&&(c.loc??c.locTent)!=null)?` · 입지점수 ${f1(c.loc??c.locTent)}점`:''}</span>`; const [rk,nn,pp]=rankOf(c); return `<span class="nw">${c.zn==='gj'||!c.zn?'광주':({sw:'목포권',east:'광양만권'})[c.zn]} ${nn.toLocaleString()}곳 중 ${rk.toLocaleString()}위</span>${pp<1?'':` <span class="nw">(상위 ${Math.round(pp)}%)</span>`}<span class="gtot">종합점수 ${f1(tot)}점${(!S.locMode&&(c.loc??c.locTent)!=null)?` · 입지점수 ${f1(c.loc??c.locTent)}점`:''}</span>`; })()}</span></div>
       ${(()=>{ const w=capWhy(c,g); return w?`<div class="gbase">${w}</div>`:''; })()}
@@ -1113,6 +1113,7 @@ function renderDetail(){
     if(CAN_SHARE){ try{ await navigator.share({title:dn(c)+(c.grade?` · ${c.grade}등급`:'')+' · 우리동네 입지분석', url:u}); gcEv({path:'share/'+c.id, title:'공유 '+c.n, event:true}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
     const ok=await copyTxt(u); if(ok) gcEv({path:'share/'+c.id, title:'링크 복사 '+c.n, event:true}); toast(ok?'이 단지 링크를 복사했습니다':'복사하지 못했습니다'); };
   $('pbody').querySelectorAll('[data-schg]').forEach(b=>b.onclick=()=>{ if(b.dataset.schg) schOpen(b.dataset.schg); });
+  $('pbody').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>$('back').click());   // v3.1.4 모바일 ‹(단지 이름 줄·고정 제목 줄)
   $('pbody').querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{ const x=CX.find(y=>y.id===b.dataset.alt); if(!x) return; gcEv({path:'alt/'+c.id, title:'비슷한 가격 대안 '+c.n+' → '+x.n, event:true}); select(x.id); });
   dtabsInit();
 }

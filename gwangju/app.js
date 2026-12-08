@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.1.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.1.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -1006,7 +1006,7 @@ function ageCard(c){   // v2.2.9 동네 인구: 법정동 연령대 비중을 �
   const L=a.l, mx=Math.max(...a.v.map(v=>Math.max(v[0],v[1])));
   return `<section class="card pnone"><h2 style="font-size:14px;margin:0;font-weight:700">동네 인구 <span style="font-weight:400;color:var(--muted);font-size:12px">${c.dong} ${a.t.toLocaleString()}명 · ${ymTxt(a.ym)}</span></h2>
     <div class="agec">${a.v.map((v,i)=>`<div class="ager"><span class="al">${L[i]}</span><span class="ab"><i style="width:${(v[0]/mx*100).toFixed(1)}%"></i><em style="left:${(v[1]/mx*100).toFixed(1)}%"></em></span><span class="av"><b>${v[0].toFixed(1)}%</b> <small>광주 ${v[1].toFixed(1)}%</small></span></div>`).join('')}</div>
-    <p class="note" style="margin:6px 0 0">막대는 이 동, 세로선은 광주 평균입니다. 단지가 아니라 동 전체 기준이고 점수에는 넣지 않습니다.</p></section>`;
+    <p class="note" style="margin:6px 0 0">막대 이 동 · 세로선 광주 평균</p></section>`;
 }
 function futureLines(c){            // v1.7.1 연구원(11.5): 2호선 1단계 = 확정 역 이름(’26.10.28 고시), 2단계 = 가칭(1km 안일 때만), 광주 공통 계획(FUT['광주'], 출처 있는 것만)
   const L=[], yk=n=>{ const i=n.indexOf('('); return i<0?n+'역':n.slice(0,i)+'역'+n.slice(i); };
@@ -1075,7 +1075,7 @@ function renderDetail(){
   const priceTop = bpi ? `<div class="ptop3"><span class="v num">분양가 ${eok(bpi.top)}원</span><span class="s">전용 ${Math.floor(bpi.ex)}㎡ 분양 최고가 · 최근 1년 매매 없음</span></div>`
     : (mt?'':`<div class="ptop3"><span class="s">${c.rent?'임대 단지라 매매 거래가 없습니다':'최근 1년 매매 거래가 없습니다'}</span></div>`);
   $('pbody').innerHTML = `<div class="detail">
-    <div><div class="dtitle"><h1${lwOf(c,13)?' class="lw"':''}>${dn(c)}</h1><span class="stc" id="stc"></span><button class="star sh" id="dShare" aria-label="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}" title="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}">${LINK_ICON}</button><button class="star ${inCmp?'on':''}" id="star" aria-pressed="${inCmp}" aria-label="${inCmp?'비교함에서 빼기':'비교함에 담기'}" title="${inCmp?'비교함에서 빼기':'비교함에 담기'}">${inCmp?'★':'☆'}</button></div>
+    <div><div class="dtitle"><h1${lwOf(c,13)?' class="lw"':''}>${dn(c)}</h1><button class="star sh" id="dShare" aria-label="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}" title="${CAN_SHARE?'이 단지 공유':'이 단지 링크 복사'}">${LINK_ICON}</button><span class="stc" id="stc"></span><button class="star ${inCmp?'on':''}" id="star" aria-pressed="${inCmp}" aria-label="${inCmp?'비교함에서 빼기':'비교함에 담기'}" title="${inCmp?'비교함에서 빼기':'비교함에 담기'}">${inCmp?'★':'☆'}</button></div>
       <div class="dstat" id="dstat" hidden></div>
       <div class="dmeta daddr"><span>${c.gu} ${c.addr||''}</span></div>${FAVSHOW&&FAVSHOW.id===c.id?`<p class="favn">지난번 본 뒤 ${FAVSHOW.t}</p>`:''}</div>
     <nav class="dtabs" id="dtabs" aria-label="상세 바로가기"><span class="dtt">${dn(c)}${g!=null?` · ${g}등급`:''}</span><span class="dtb"><button type="button" data-go="dsSum">요약</button><button type="button" data-go="dsArea">점수</button><button type="button" data-go="dsPrice">실거래</button><button type="button" data-go="dsTr">교통</button><button type="button" data-go="dsTown">동네</button></span></nav>
@@ -1098,7 +1098,7 @@ function renderDetail(){
     ${(c.xs.tr||[]).filter(([k,v])=>!(k==='버스'&&/반영$/.test(String(v)))).length?`<section class="card" id="dsTr"><h2 style="font-size:14px;margin:0;font-weight:700">교통·지형 한눈에</h2><dl class="kv trk">${c.xs.tr.filter(([k,v])=>!(k==='버스'&&/반영$/.test(String(v)))).map(([k,v])=>`<dt>${k}</dt><dd>${String(v).replace(' (자가용 기준)',' <small>(자가용 기준)</small>')}</dd>`).join('')}</dl></section>`:''}
     ${ageCard(c)}
     <section class="card pnone" id="dsTown"><h2 style="font-size:14px;margin:0;font-weight:700">미래 변화</h2><div class="lines">${futureLines(c)}</div></section>
-    ${flags.length?`<section class="card"><h2 style="font-size:14px;margin:0;font-weight:700">확인이 필요한 점</h2><div class="lines">${flags.map(f=>`<p>${f}</p>`).join('')}</div></section>`:''}<p class="note">공공데이터로 자동 계산한 참고 정보입니다. 매수 전에는 현장과 공식 자료로 직접 확인해 주세요.</p>
+    ${flags.length?`<section class="card"><h2 style="font-size:14px;margin:0;font-weight:700">확인이 필요한 점</h2><div class="lines">${flags.map(f=>`<p>${f}</p>`).join('')}</div></section>`:''}
     ${reportBtn(c)}
     <details class="src"><summary>자료 출처</summary><ul class="note" id="xSrcUl" style="margin:6px 0 0;padding-left:16px">${M.sources.map(s=>`<li>${s}</li>`).join('')}</ul></details>
     <section class="pmemo"><h2>현장 메모</h2><i></i><i></i><i></i><i></i></section>
@@ -1230,7 +1230,7 @@ $('q').addEventListener('input',e=>{
     hits=al.concat(hits,ab).slice(0,lim); }
   box.innerHTML = (sh.map((h,i)=>`<button data-sch="${i}"><span class="sgn"><span class="sgi">${SCH_ICON}</span>${xEsc(h.n)}</span><span class="sgm">${h.L?`배정 단지 ${h.L.length.toLocaleString()}곳`:`${SKL[h.lv]} · 학교 정보`}</span></button>`).join('')
     + hits.map(c=>`<button data-id="${c.id}"><span class="sgn">${dn(c)}</span><span class="sgm">${c.gu} · ${gLab(c)} · ${f1(scoreOf(c))}점</span></button>`).join('')) || '<div class="empty" style="padding:12px">검색 결과 없음</div>';
-  box.hidden=false;
+  box.hidden=false;  if(innerWidth<=600){ try{ box.style.top=Math.round($('q').getBoundingClientRect().bottom+6)+'px'; }catch(e){} } else box.style.top='';   // v3.1.3 휴대폰: 제안 목록은 화면 폭(위치는 검색창 바로 아래)
   box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ box.hidden=true; e.target.value=''; select(b.dataset.id); });
   box.querySelectorAll('[data-sch]').forEach(b=>b.onclick=()=>{ box.hidden=true; e.target.value=''; e.target.blur(); const h=sh[+b.dataset.sch]; if(h.L) schSet(h); else { schGo(h.n); openSchool(h.n); } });
   if(!X && q.length>=2) xLoad().then(x=>{ if(x && $('q').value.trim()===q) $('q').dispatchEvent(new Event('input')); });   // 자료가 늦게 오면 한 번 다시 찾음

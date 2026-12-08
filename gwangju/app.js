@@ -749,7 +749,7 @@ function renderPanel(){
   $('pbody').innerHTML = schLine() + favLine() + (list.length ? `<ul class="list">${list.slice(0,LMORE).map(itemHTML).join('')}</ul>${list.length>LMORE?`<p style="padding:8px 16px 20px"><button class="btn" id="lmore" style="width:100%">더 보기 (${(list.length-LMORE).toLocaleString()}곳 남음)</button></p>`:''}` : `<div class="empty">조건에 맞는 단지가 없습니다.<br>필터를 줄이거나 예산을 늘려 보세요.</div>`);
   if ($('schX')) $('schX').onclick=()=>schSet(null);
   if ($('schI')) $('schI').onclick=()=>{ if(S.sch) openSchool(S.sch.n); };
-  $('pbody').querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>select(b.dataset.fav)); if ($('favX')) $('favX').onclick=()=>{ S.cmp.forEach(favBase); renderPanel(); };
+  $('pbody').querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>select(b.dataset.fav)); if ($('favX')) { $('favX').onclick=()=>{ S.cmp.forEach(favBase); renderPanel(); }; requestAnimationFrame(()=>{ try{ const x=$('favX'), f=x.parentElement, xr=x.getBoundingClientRect(); if([...f.children].some(e=>e!==x&&(r=>r.right>xr.left-2&&r.top<xr.bottom&&r.bottom>xr.top)(e.getBoundingClientRect()))) f.classList.add('xpad'); }catch(e){} }); }   // v3.1.3 ✕(오른쪽 위)와 첫 줄이 겹칠 때만 오른쪽 여백
   $('pbody').querySelectorAll('.item[data-id]').forEach(b=>{ b.onclick=()=>select(b.dataset.id); b.onkeydown=e=>{ if((e.key==='Enter'||e.key===' ')&&e.target===b){ e.preventDefault(); select(b.dataset.id); } }; });
   if ($('lmore')) $('lmore').onclick=()=>{ const y=$('pbody').scrollTop; LMORE+=300; renderPanel(); $('pbody').scrollTop=y; };
   $('pbody').querySelectorAll('[data-pid]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openPrice(b.dataset.pid); });

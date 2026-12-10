@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.1.4';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.1.5';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -809,6 +809,7 @@ function itemRow(c,k,lab){
   const v=c.it[k];
   return `<div class="it ${v==null?'miss':''}"><span class="in">${lab||NAMES[k]}</span><span class="iv num">${v==null?'자료 없음':f1(v)+'<small> /10</small>'}</span><span class="ir">${c.raw[k]||''}${v==null?' → 이 항목은 빼고 같은 영역의 나머지 항목으로 계산':''}</span></div>`;
 }
+function utOk(c){ const U=c.ut||[]; if(!U.length||!c.u) return false; const t=U.reduce((s_,x)=>s_+(x[1]||0),0); return Math.abs(t-c.u)<=c.u*.05; }   // v3.1.5 연구원(위파크마륵 917세대인데 평형 합 544): 평형별 세대 합이 총세대수와 5% 넘게 다르면 평형별 세대 수를 보이지 않음
 function typeTable(c){   // v1.7.2 연구원(11.5): 전용면적은 정수 ㎡(내림)로 묶음(84.96·84.97 → 84㎡, 거래 목록과 같게). 전용 옆 작은 '동' 버튼 = 그 면적이 있는 동 + 지도에 진하게. 오른쪽 동·그래프 버튼 없앰(그래프는 위에)
   const U=c.ut||[], used=new Set();
   let rows=U.map(([ex,u],i)=>{ const ds=(c.utd||[])[i]||null; const t=c.types.filter(t=>!used.has(t)&&Math.abs(t.ex-ex)<=1).sort((x,y)=>y.n-x.n)[0]; if(t) used.add(t); return {ex,u,ds,t}; });
@@ -818,9 +819,9 @@ function typeTable(c){   // v1.7.2 연구원(11.5): 전용면적은 정수 ㎡(�
   rows.forEach(g=>{ g.n=g.ts.reduce((s_,t)=>s_+(t.n||0),0); const L=g.ts.filter(t=>t.dt).sort((x,y)=>String(y.dt).localeCompare(String(x.dt)))[0]; g.last=L?L.last:null; g.dt=L?String(L.dt):null; });
   c.__ty=rows;
   const sup=c.sup||[]; rows.forEach(g=>{ const v=sup.filter(s=>Math.floor(s[0])===g.a).sort((x,y)=>(y[2]||0)-(x[2]||0))[0]; g.sp=v?`${Math.round(v[1])}㎡`:null; });   // v2.3.5 연구원(11.14): 전용 옆에 공급면적(건축물대장)
-  const hasU=rows.some(r=>r.u), hasS=rows.some(r=>r.sp), all=c.udong||[], ymd=d=>d?`’${d.slice(0,2)}.${+d.slice(2,4)}`:'';
-  return `<h3 class="hx3">전용면적별 세대·동</h3><table class="t pt ty${hasU?' hu':''}${hasS?' hs':''}"><thead><tr><th>전용</th>${hasS?'<th>공급</th>':''}${hasU?'<th>세대</th>':''}<th>1년 거래</th><th>최근가</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="tyr" data-i="${i}"><td class="tya"><span class="num">${r.a}㎡</span>${r.ds&&r.ds.length?`<button class="tydb" data-i="${i}" aria-expanded="false" aria-label="${r.a}㎡가 있는 동 보기">동</button>`:''}</td>${hasS?`<td class="num">${r.sp||'–'}</td>`:''}${hasU?`<td class="num">${r.u!=null?r.u.toLocaleString():'–'}</td>`:''}<td class="num tyn">${r.n}건</td><td class="num"><b class="px tyl">${r.last?tEokKo(r.last):'–'}</b><span class="pdt tyt">${ymd(r.dt)}</span></td></tr>
-    <tr class="tyd" data-i="${i}" hidden><td colspan="${(hasU?4:3)+(hasS?1:0)}"><div class="dongs">${(all.length?all:(r.ds||[])).map(d=>`<span class="dg${r.ds&&r.ds.includes(d)?' on':''}">${d}</span>`).join('')}</div><p class="note tydn" style="margin:4px 0 0"></p></td></tr>`).join('')}</tbody></table><p class="note" style="margin:4px 0 0">세대·동: ${c.ub?'건축물대장 전유부':'공동주택 공시가격'}${hasS?' · 공급면적: 건축물대장':''} · 거래: 국토교통부 실거래</p>`;
+  const hasU=utOk(c)&&rows.some(r=>r.u), hasS=rows.some(r=>r.sp), all=c.udong||[], ymd=d=>d?`’${d.slice(0,2)}.${+d.slice(2,4)}`:'';
+  return `<h3 class="hx3">전용면적별 ${hasU?'세대·동':'거래'}</h3><table class="t pt ty${hasU?' hu':''}${hasS?' hs':''}"><thead><tr><th>전용</th>${hasS?'<th>공급</th>':''}${hasU?'<th>세대</th>':''}<th>1년 거래</th><th>최근가</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="tyr" data-i="${i}"><td class="tya"><span class="num">${r.a}㎡</span>${r.ds&&r.ds.length?`<button class="tydb" data-i="${i}" aria-expanded="false" aria-label="${r.a}㎡가 있는 동 보기">동</button>`:''}</td>${hasS?`<td class="num">${r.sp||'–'}</td>`:''}${hasU?`<td class="num">${r.u!=null?r.u.toLocaleString():'–'}</td>`:''}<td class="num tyn">${r.n}건</td><td class="num"><b class="px tyl">${r.last?tEokKo(r.last):'–'}</b><span class="pdt tyt">${ymd(r.dt)}</span></td></tr>
+    <tr class="tyd" data-i="${i}" hidden><td colspan="${(hasU?4:3)+(hasS?1:0)}"><div class="dongs">${(all.length?all:(r.ds||[])).map(d=>`<span class="dg${r.ds&&r.ds.includes(d)?' on':''}">${d}</span>`).join('')}</div><p class="note tydn" style="margin:4px 0 0"></p></td></tr>`).join('')}</tbody></table><p class="note" style="margin:4px 0 0">${hasU?'세대·동':'동'}: ${String(c.uts||'').startsWith('청약')?'청약홈 공급 세대':c.ub?'건축물대장 전유부':'공동주택 공시가격'}${hasS?' · 공급면적: 건축물대장':''} · 거래: 국토교통부 실거래</p>`;
 }
 function tyFill(c){   // v1.7.2 표의 1년 거래·최근가를 매일 갱신되는 거래 목록(최근 3년 매매)으로 바꿔 씀 — 위 그래프·거래 목록과 같은 기준
   if(!TX||!TX.tx||!TX.tx[c.id]||!c.__ty) return; const f=TX.tx[c.id], off=txOff(), W=(TX.v||1)>=2?6:5, N=TD.months.length, by=new Map();
@@ -887,7 +888,7 @@ function hxRender(c){
     head=`<span class="sm">${lab}</span>${jp?`<b class="hxbig hxje">${tEokBig(jp)}</b><span class="sm">${ratio!=null?`전세가율 <b>${ratio}%</b> (매매 중위 ${tEokKo(b.p)} 대비${fb?' · 전세 거래가 적어 참고만':''})${cr?` · 광주 전체 ${cr}%`:''}`:'매매 거래가 적어 전세가율을 계산하지 않음'}</span>`:`<b class="hxbig hxje">–</b><span class="sm">${TX&&rt.length?'최근 3년 전세 거래 없음(월세만)':'전세 거래 자료 없음'}</span>`}`; }
   el.innerHTML=`<div class="hxk" role="tablist"><button role="tab" data-k="sale" class="${!rent?'on':''}" aria-selected="${!rent}">매매</button><button role="tab" data-k="rent" class="${rent?'on':''}" aria-selected="${rent}"${hasRent?'':' disabled title="전세 거래 자료 없음"'}>전월세</button></div>
     <div class="hxh"><div class="hxp">${head}</div>
-      <div class="hxs"><select class="hxsel" aria-label="평형 선택">${ks.map(k=>`<option value="${k}"${k===bk?' selected':''}>${tBandName(c.id,k)}</option>`).join('')}</select>${(()=>{ const u=(c.ut||[]).filter(t=>tBandOf(t[0])===bk).reduce((s_,t)=>s_+(t[1]||0),0); return u?`<span class="hxu">${u.toLocaleString()}세대</span>`:''; })()}</div></div>
+      <div class="hxs"><select class="hxsel" aria-label="평형 선택">${ks.map(k=>`<option value="${k}"${k===bk?' selected':''}>${tBandName(c.id,k)}</option>`).join('')}</select>${(()=>{ const u=utOk(c)?(c.ut||[]).filter(t=>tBandOf(t[0])===bk).reduce((s_,t)=>s_+(t[1]||0),0):0; return u?`<span class="hxu">${u.toLocaleString()}세대</span>`:''; })()}</div></div>
     <div class="hxtabs" role="tablist"><button role="tab" data-r="24" class="${HX.r===24?'on':''}" aria-selected="${HX.r===24}">최근 2년</button><button role="tab" data-r="0" class="${HX.r===0?'on':''}" aria-selected="${HX.r===0}">전체 기간</button></div>
     <div class="hxc"></div>
     <div class="hxlg"><span class="hxlk"></span><span>국토교통부 실거래가 · ${TD.asof} 기준</span></div>

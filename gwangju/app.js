@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.1.6';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.1.7';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -1017,7 +1017,11 @@ function futureLines(c){            // v1.7.1 연구원(11.5): 2호선 1단계 =
   if (b) L.push(`도시철도 2호선 2단계 <b>${yk(c.sub2b[0])}</b>(가칭)까지 약 ${c.sub2b[1].toLocaleString()}m (공사 중)`);
   if (!a&&!b&&!c.nj) L.push('1km 안에 도시철도 2호선 예정역이 없습니다');
   const pf=c.xs&&c.xs.pkf; if (pf) L.push(`<b>${pf[0]}</b> 민간공원 특례사업 공사 중${pf[2]?`(준공 계획 ${ymTxt(pf[2])})`:''} · 도보 약 ${pf[1]}분. 준공 뒤 공원 점수에 반영합니다`);   // v2.2.4
-  F.forEach(f=>L.push(`${f.t}${f.src?` <span style="color:var(--muted);font-size:12px">· ${f.src}</span>`:''}`));
+  const fs=f=>f.src?` <span style="color:var(--muted);font-size:12px">· ${f.src}</span>`:'';
+  // v3.1.7 위치가 있는 계획(복합쇼핑몰): 이 단지에서 직선 3km 안에 있는 곳, 없으면 가장 가까운 한 곳만 거리와 함께 · ap=대표 지번 좌표라 km 단위로만
+  F.filter(f=>f.lat&&c.lat).map(f=>[Math.hypot((f.lat-c.lat)*110.94,(f.lon-c.lon)*111.32*Math.cos(c.lat*Math.PI/180)),f]).sort((x,y)=>x[0]-y[0]).filter((m,i)=>m[0]<=3||i===0)
+    .forEach(([d,f])=>L.push(`${f.n?f.t.replace(f.n,'<b>'+f.n+'</b>'):f.t} · 직선 약 ${f.ap?Math.max(1,Math.round(d))+'km':(r=>r<1?Math.max(1,Math.round(r*10))*100+'m':r.toFixed(1)+'km')(Math.round(d*10)/10)}${fs(f)}`));
+  F.filter(f=>!f.lat).forEach(f=>L.push(`${f.t}${fs(f)}`));
   if (a||b) L.push('※ 개통 시기·운행 조건은 공식 발표로 다시 확인하세요');
   if (!L.length) L.push('확인된 개발 계획 자료를 준비 중입니다');
   return L.map(t=>`<p>${t}</p>`).join('');
@@ -1098,8 +1102,8 @@ function renderDetail(){
       <div id="jsold">${jsHTML(c)}</div></section>
     ${S.mine?(()=>{const pi=personalItems(c,S.mine); const j=c.js&&c.js.rep; const gapTxt=(S.mine.prod==='gap'&&j&&j[1]&&j[3])?`갭: ${j[0]}㎡ 매매 중위 ${eok(j[3])} − 전세 중위 ${eok(j[1])} = ${eok(j[3]-j[1])}`:''; return `<section class="card mine"><h2 style="font-size:14px;margin:0;font-weight:700">내 조건으로 본 이 단지 <span class="tagref">개인 참고</span></h2><div class="lines"><p><b>내 점수 ${f1(c.ps)}점${c.pr?` · 내 조건에 맞는 ${S.mineN}곳 중 ${c.pr}위`:''}</b> · 등급은 그대로 ${c.grade!=null?c.grade+'등급':(c.rent?'임대':'잠정')}입니다(내 점수는 순위용이며 등급을 바꾸지 않습니다)</p>${pi.note.map(t=>`<p>${t}</p>`).join('')}${gapTxt?`<p>${gapTxt}</p>`:''}${pi.note.length?'':'<p>직장·자녀 조건을 넣지 않아 비중만 바꿔 계산했습니다.</p>'}</div></section>`;})():''}
     ${(c.xs.tr||[]).filter(([k,v])=>!(k==='버스'&&/반영$/.test(String(v)))).length?`<section class="card" id="dsTr"><h2 style="font-size:14px;margin:0;font-weight:700">교통·지형 한눈에</h2><dl class="kv trk">${c.xs.tr.filter(([k,v])=>!(k==='버스'&&/반영$/.test(String(v)))).map(([k,v])=>`<dt>${k}</dt><dd>${String(v).replace(' (자가용 기준)',' <small>(자가용 기준)</small>')}</dd>`).join('')}</dl></section>`:''}
-    ${ageCard(c)}
-    <section class="card pnone" id="dsTown"><h2 style="font-size:14px;margin:0;font-weight:700">미래 변화</h2><div class="lines">${futureLines(c)}</div></section>
+    ${(()=>{ const ag=ageCard(c); return ag?ag.replace('<section class="card pnone">','<section class="card pnone" id="dsTown">'):''; })()}
+    <section class="card pnone"${c.xs&&c.xs.ag?'':' id="dsTown"'}><h2 style="font-size:14px;margin:0;font-weight:700">미래 변화</h2><div class="lines">${futureLines(c)}</div></section>
     ${flags.length?`<section class="card"><h2 style="font-size:14px;margin:0;font-weight:700">확인이 필요한 점</h2><div class="lines">${flags.map(f=>`<p>${f}</p>`).join('')}</div></section>`:''}
     ${reportBtn(c)}
     <details class="src"><summary>자료 출처</summary><ul class="note" id="xSrcUl" style="margin:6px 0 0;padding-left:16px">${M.sources.map(s=>`<li>${s}</li>`).join('')}</ul></details>
@@ -2048,4 +2052,7 @@ function vcFill(){   // v1.7.9: 바닥글(#vc)은 평가기준 창 안에 있어
 if (START_C) select(START_C);
 addEventListener('hashchange',()=>{ try{ const m=/^#c=([^&]+)/.exec(location.hash); if(!m) return; const id=decodeURIComponent(m[1]); if(id!==S.sel && CX.some(c=>c.id===id)) select(id); }catch(e){} });   // v2.6.0 잘못된 주소(%가 깨진 글자)여도 오류 없이 넘어감
 favInit();
+// v3.1.7 어느 탭을 쓰는지 집계(누른 횟수만. 개인정보·쿠키 없음) — 다음 개선 순서를 정하는 근거
+[['btnMine','mine','내 조건으로 찾기'],['btnTrend','trend','대장 아파트'],['btnDeal','deal','실거래'],['btnUpl','upl','입주예정'],['btnCmp','cmp','비교'],['btnMethod','method','평가기준']].forEach(([id,k,t])=>{ const b=$(id); if(b) b.addEventListener('click',()=>gcEv({path:'ui/tab-'+k, title:'탭 '+t, event:true})); });
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#mApply,#dtabs [data-go]'); if(!t) return; if(t.id==='mApply') gcEv({path:'ui/mine-go', title:'내 조건 → 지도에 표시', event:true}); else gcEv({path:'ui/dt-'+t.dataset.go, title:'상세 탭 '+t.textContent.trim(), event:true}); }, true);
 setTimeout(xLoad, 1800);   // v2.6.0 부가 자료(학교 찾기·등급 이력·어린이집·관리비)는 첫 화면이 뜬 뒤에 받음

@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.2.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.3.0';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -232,7 +232,7 @@ function openSchool(n){ const d=skOf(n); if(!d) return; const ov=$('ovPrice'), M
 // 단지 상세의 중·고 후보(배정 가능성이 높은 학교) — 누르면 학교 정보
 function skChips(c){ const f=(arr,lab)=>{ const ns=[...new Set((arr||[]).map(r=>r&&r[0]).filter(n=>n&&skOf(n)))].slice(0,3); return ns.length?`<div class="skch"><span class="skcl">${lab}</span>${ns.map(n=>`<button type="button" class="tag" data-sk="${xEsc(n)}">${xEsc(n)}</button>`).join('')}</div>`:''; };
   return f(c.ms,'중학교 후보')+f(c.hs,'고등학교 후보'); }
-const GHL={price:'㎡당 실거래가',px:'자리값',px1:'자리값',small:'소단지 조건',old:'연식 조건',unit:'소형 조건',nopx:'매매 없음',rentpx:'임대',unsold2:'미분양',mktup:'시장 평가',newmkt:'신축 시세',rank:'점수 순위',v:'기준 변경'};
+const GHL={price:'㎡당 실거래가',px:'자리값',px1:'자리값',small:'소단지 조건',old:'연식 조건',unit:'소형 조건',nopx:'매매 없음',rentpx:'임대',unsold2:'미분양',mktup:'시장 평가',mktfl:'시장 땅값',rank:'점수 순위',v:'기준 변경'};
 const evShort=d=>{ const p=String(d||'').split('-'); return p.length===3?`’${p[0].slice(2)}.${+p[1]}.${+p[2]}`:''; };
 function ghHTML(c){ const L=X&&X.gh&&X.gh[c.id]; if(!Array.isArray(L)||!L.length) return '';
   return '<b>등급 이력</b>'+L.slice(-3).reverse().map(r=>`<span>${xEsc(evShort(r[0]))} ${+r[1]}→${+r[2]}등급${GHL[r[3]]?' · '+GHL[r[3]]:''}</span>`).join(''); }
@@ -423,7 +423,7 @@ const HINT = {   // v1.1.3 연구원: 태그를 누르면 뜻을 보여 줌(엔�
   gpark:['지상공원화','주차를 거의 모두 지하에 두어(지상 주차가 전체의 2% 이하, 방문·장애인·하역용 몇 대만) 단지 지상을 공원처럼 쓰는 단지입니다.','K-apt 지상·지하 주차대수 기준입니다. 점수(지하주차·지상공원화)와 같은 기준입니다.'],
   park2:['주차 여유','세대당 주차가 1.5대 이상인 단지입니다.','K-apt 주차대수 ÷ 세대수 기준입니다.'],
   liq:['거래 활발','거래 활발도 점수가 10점 만점에 8점 이상인 단지입니다. 최근 2년 매매가 광주 평균보다 많아 사고팔기 쉬운 편입니다.','국토교통부 실거래가 기준입니다.'],
-  rent:['임대','분양형태가 임대인 단지입니다. 임대 세대는 매매 대상이 아니라 거래 활발도는 0점이고, 등급은 최고 4등급입니다.','K-apt 분양형태 기준입니다.'],
+  rent:['임대','분양형태가 임대인 단지입니다. 매매 대상이 아니라 거래 활발도는 0점이고, 4점을 감점하며 등급은 최고 4등급입니다.','K-apt 분양형태 기준입니다.'],
   mixr:['임대 혼합','분양 세대와 임대 세대가 함께 있는 단지입니다.','K-apt 분양형태(혼합) 기준입니다.'],
   agekid:['어린이 많은 동네','이 단지가 속한 법정동의 0~9세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
   ageteen:['10대 많은 동네','이 단지가 속한 법정동의 10~19세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
@@ -668,10 +668,10 @@ function drawUp(){
     g.on('click',(ev,u)=>openUp(u.id)).on('keydown',(ev,u)=>{ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault(); openUp(u.id);} });
     return g;
   }).each(function(u){ const g=d3.select(this);
-    const lateT=u.late?' 예정월 지남(사용승인 전)':'', egT=u.eloc?` · 예상 입지 ${u.eloc.g}등급`:''; const k0=u.cf===false?'사업승인 단계':'입주예정', k1=u.cf===false?'입주 계획':'입주 예정'; g.attr('aria-label',`${k0} ${u.n}, ${ymTxt(u.mvn)} ${k1}${lateT}${egT}`); g.select('title').text(`${k0} · ${u.n} · ${ymTxt(u.mvn)} ${k1}${lateT}${egT} · ${u.u.toLocaleString()}세대`);   // v1.8.0 예정월이 지난 단지(연구원 11.9 전수조사)
-    const eg=u.eloc?u.eloc.g:null, w=eg?70:54;   // v1.9.9 카페 피드백: 예상 입지 등급을 지도 표식에도(입주예정 단지는 종합 등급 없음)
+    const lateT=u.late?' 예정월 지남(사용승인 전)':'', egT=u.eg?` · 예상 ${u.eg.g}등급(실거래 전)`:(u.eloc?` · 예상 입지 ${u.eloc.g}등급`:''); const k0=u.cf===false?'사업승인 단계':'입주예정', k1=u.cf===false?'입주 계획':'입주 예정'; g.attr('aria-label',`${k0} ${u.n}, ${ymTxt(u.mvn)} ${k1}${lateT}${egT}`); g.select('title').text(`${k0} · ${u.n} · ${ymTxt(u.mvn)} ${k1}${lateT}${egT} · ${u.u.toLocaleString()}세대`);   // v1.8.0 예정월이 지난 단지(연구원 11.9 전수조사)
+    const eg=u.eg?u.eg.g:null, w=eg?70:54;   // v3.3.0 예상 등급(실거래 전 점수 등급) · v1.9.9 카페 피드백: 예상 등급을 지도 표식에도
     g.select('.upb').attr('x',-w/2).attr('y',-10).attr('width',w).attr('height',20).attr('rx',7);
-    g.select('.upt').text(eg?`예정 ${eg}등급`:'입주예정'); });   // 점선 상자 = 입주예정, 숫자 = 예상 입지 등급
+    g.select('.upt').text(eg?`예정 ${eg}등급`:'입주예정'); });   // 점선 상자 = 입주예정, 숫자 = 예상 등급
 }
 function placeDong(){
   const t=d3.zoomTransform(svg.node()), inv=1/K, boxes=[], hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
@@ -789,8 +789,8 @@ function capWhy(c,g){   // v1.9.2: 등급 사유 한두 문장(연구원 11.9 '�
   const edge=c.edge?' 등급 경계에 가까워 비중을 조금만 바꿔도 한 단계 달라질 수 있습니다.':'';
   if (c.hold!=null&&!S.mine) return `이번 계산은 ${c.hold}등급이지만, 같은 쪽으로 두 번 잇달아 나와야 바꿔 ${g}등급을 유지합니다.`;   // v3.1.2 등급 경계 완충
   if (g===g0) return edge.trim();   // v2.0.2 연구원(11.10): '1등급 구간은 점수 상위 4%' 같은 뜻 없는 소개 문장 삭제 — 조건에 걸리지 않은 단지는 사유 칸을 비움   // v1.9.5 점검: 바로 위 순위 줄에 '상위 %'가 있어 숫자 반복 안 함
+  if (c.why==='mktfl') return `점수로는 ${g0}등급이지만, 건물 몫을 뺀 땅값(상위 ${pp(c.mktP)})과 ㎡당 실거래가(상위 ${pp(c.rpp)})로 본 시장 등급이 ${Math.max(pg(c.mktP),pg(c.rpp))}등급이라 ${g}등급까지 올렸습니다.`;   // v3.3.0 시험 MKTFL(시장 하한, 대칭)
   if (c.why==='mktup') return `점수로는 ${g0}등급이지만, 자리값(상위 ${pp(c.pxp)})과 ㎡당 실거래가(상위 ${pp(c.rpp)})가 모두 ${g}등급 수준이라 한 단계 올려 ${g}등급입니다.`;
-  if (c.why==='newmkt') return `점수로는 ${g0}등급이지만, 입주 10년 안 400세대 이상 단지이고 ㎡당 실거래가가 상위 ${pp(c.rpp)}(${pg(c.rpp)}등급 가격대)라 ${g}등급입니다.`;
   const n24=(c.p&&c.p.q24&&c.p.q24.n)||0;
   const lvl=(what,v,unit)=>{ const L=pg(v), head=`${what} 상위 ${pp(v)}(${L}등급 ${unit})라`; return g===L-1?`${head} 그보다 한 단계 위인 ${g}등급까지만 받습니다.`:`${head} ${g}등급으로 내렸습니다. 시장 조건으로 내리는 것은 4등급까지입니다.`; };   // v2.3.7 '한 단계 위인 4등급까지만'이 7등급 수준 단지에도 붙던 것(시장 조건 하한 4등급) 바로잡음
   const W={
@@ -1040,16 +1040,30 @@ function rateTxt(v){ if(!v) return '–'; const [n,r]=v; const m=String(r).match
 function upLinks(u){ const a=String(u.url||'').match(/houseManageNo=(\d+)/), b=String(u.url||'').match(/pblancNo=(\d+)/); if(!a) return '';
   const no=a[1], pb=b?b[1]:no, pdf=X&&X.ap&&X.ap[no], done=u.pbl&&(Date.now()-Date.parse(u.pbl))/864e5>=14;
   return `<div class="uplk"><a class="btn" href="${xEsc(pdf||u.url)}" target="_blank" rel="noopener">입주자모집공고문 ↗</a>${done?`<a class="btn" href="https://www.applyhome.co.kr/ai/aia/selectAPTCompetitionPopup.do?houseManageNo=${no}&amp;pblancNo=${pb}" target="_blank" rel="noopener">청약 결과 ↗</a>`:''}</div>`; }
+function upEg(u){   // v3.3.0 연구원 ’26.12.13(A안): 입주예정 예상 등급 — 준공 단지와 같은 식(입지는 예상 입지, 상품성은 모집공고문·같은 규모 신축 중앙값)
+  const e=u.eg; if(!e) return '';
+  const NM={C1:'연식',C4:'세대수',C5:'시공사',C2:'주차',C6:'커뮤니티',C7:'지하주차',C9:'용적률'};
+  const rows=['C1','C4','C5','C2','C6','C7','C9'].filter(k=>e.it[k]!=null).map(k=>`<tr><td>${NM[k]}</td><td class="num">${f1(e.it[k])}</td><td>${xEsc(e.src[k]||'')}</td></tr>`).join('');
+  const pen=(e.pen||[]).map(p=>`<tr><td>${xEsc(p[0])} 감점</td><td class="num">−${f1(p[1])}</td><td>${xEsc(p[2])}</td></tr>`).join('');
+  return `<section class="sec" style="margin:0"><h2>예상 등급 <b style="color:var(--accent)">${e.g}등급</b> <span style="font-size:13px;font-weight:400;color:var(--muted)">(예상 점수 ${f1(e.s)}점)</span></h2>
+    <div class="tblwrap"><table class="t"><thead><tr><th>항목</th><th>점수</th><th>근거</th></tr></thead><tbody>
+    <tr><td>입지</td><td class="num">${u.eloc?u.eloc.g+'등급':'–'}</td><td>예상 입지(아래)</td></tr>
+    <tr><td><b>상품성</b></td><td class="num"><b>${e.C!=null?f1(e.C):'–'}</b></td><td>아래 항목 평균</td></tr>${rows}
+    <tr><td>거래 활발도</td><td class="num">${f1(e.Q)}</td><td>${e.Q?'준공 2년 미만 기본 점수':'임대 0점'}</td></tr>${pen}</tbody></table></div>
+    ${e.cap?`<p class="note">${xEsc(e.cap)}. 점수로는 ${e.g0}등급입니다.</p>`:''}
+    ${e.fac?`<p class="note"><b>공고문 부대복리시설</b> ${xEsc(e.fac)}</p>`:''}</section>`;
+}
 function openUp(id){
   const u=UP.find(x=>x.id===id), ov=$('ovPrice'); ov.hidden=false; if(!X) xLoad().then(()=>{ if(!ov.hidden&&$('upT')&&X&&X.ap) openUp(id); });
   const tyRows=u.tys.map(t=>`<tr><td>${t.ty}${t.pno!==u.pno?' <span style="color:var(--muted)">취소분</span>':''}<br><span style="color:var(--muted);font-size:11px">공급 ${t.ar?t.ar.toFixed(1)+'㎡':'–'}</span></td><td class="num">${t.top?eok(t.top):'–'}</td><td class="num">${t.gen??'–'}${t.sp?`<br><span style="color:var(--muted);font-size:11px">특공 ${t.sp}</span>`:''}</td><td class="num">${rateTxt(t.r1h)}</td><td class="num">${rateTxt(t.r1e)}</td><td class="num">${rateTxt(t.r2h)}</td></tr>`).join('');
   const silv=u.silv.length?`<div class="tblwrap"><table class="t"><thead><tr><th>전용</th><th>거래</th><th>최근 1년 중위</th><th>최근 거래</th></tr></thead><tbody>${u.silv.map(([a,n,md,last,dt])=>`<tr><td>${a}㎡</td><td class="num">${n}건</td><td class="num">${eok(md)}</td><td class="num">${eok(last)} <span style="color:var(--muted)">’${dt}</span></td></tr>`).join('')}</tbody></table></div><p class="note">분양권 전매 실거래(${DATA.rtWin||'최근 2년'}, 해제 거래 제외). 분양가와 비교할 때는 같은 주택형인지 확인하세요.</p>`:`<p class="note">${DATA.rtWin||'최근 2년'} 분양권 전매 실거래가 없습니다(전매 제한 기간이거나 거래 없음).</p>`;
   ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="upT"><div class="dh"><h2 id="upT">입주예정 단지</h2><button class="back" id="pClose" aria-label="닫기">✕</button></div><div class="db">
     <div><div style="font-weight:700;font-size:17px">${u.n}</div><div class="dmeta">${[u.addr, u.tot?`전체 ${u.u.toLocaleString()}세대${u.genU&&u.genU<u.u?`(모집공고 공급 ${u.genU.toLocaleString()})`:''}`:`${u.u.toLocaleString()}세대(공고 공급)`, u.b].filter(Boolean).join(' · ')}</div>
-      <div class="tags" style="margin-top:6px">${u.eloc?`<span class="tag good">예상 입지 ${u.eloc.g}등급</span>`:''}<span class="tag">${u.cf===false?'입주 계획':'입주 예정'} ${ymTxt(u.mvn)}</span>${u.late?`<span class="tag bad">예정월 지남 · 사용승인 전</span>`:``}${u.pre?`<span class="tag bad">착공 전</span>`:''}${u.rent?`<span class="tag">임대</span>`:''}${u.pbl?`<span class="tag">모집공고 ${u.pbl.replace(/-/g,'.').slice(2)}</span>`:(u.cf===false?`<span class="tag bad">청약 공고 없음 · 착공 미확인</span>`:'')}${u.apprv?`<span class="tag">사업승인 ’${u.apprv.slice(2,4)}.${+u.apprv.slice(4,6)}</span>`:''}${u.stc?`<span class="tag">착공 계획 ’${u.stc.slice(2,4)}.${+u.stc.slice(4,6)}</span>`:''}</div></div>
+      <div class="tags" style="margin-top:6px">${u.eg?`<span class="tag good">예상 ${u.eg.g}등급</span>`:''}${u.eloc?`<span class="tag">예상 입지 ${u.eloc.g}등급</span>`:''}<span class="tag">${u.cf===false?'입주 계획':'입주 예정'} ${ymTxt(u.mvn)}</span>${u.late?`<span class="tag bad">예정월 지남 · 사용승인 전</span>`:``}${u.pre?`<span class="tag bad">착공 전</span>`:''}${u.rent?`<span class="tag">임대</span>`:''}${u.pbl?`<span class="tag">모집공고 ${u.pbl.replace(/-/g,'.').slice(2)}</span>`:(u.cf===false?`<span class="tag bad">청약 공고 없음 · 착공 미확인</span>`:'')}${u.apprv?`<span class="tag">사업승인 ’${u.apprv.slice(2,4)}.${+u.apprv.slice(4,6)}</span>`:''}${u.stc?`<span class="tag">착공 계획 ’${u.stc.slice(2,4)}.${+u.stc.slice(4,6)}</span>`:''}</div></div>
     ${upLinks(u)}
-    ${u.eloc?`<section class="sec" style="margin:0"><h2>예상 입지 등급 <b style="color:var(--accent)">${u.eloc.g}등급</b> <span style="font-size:13px;font-weight:400;color:var(--muted)">(예상 입지 점수 ${f1(u.eloc.s)}점)</span></h2><p class="note">반경 2km 안 기존 단지 ${u.eloc.k||u.eloc.n.length}곳의 입지 점수와 영역 점수를 거리로 가중 평균한 추정값입니다(참고용). 가까운 곳: ${u.eloc.n.join(' · ')}</p></section>${(()=>{ const ea=u.eloc.a||{}, ks=(M.areaOrder||[]).filter(k=>ea[k]!=null); return ks.length?`<section class="sec" style="margin:0"><h2>예상 영역별 점수</h2><div>${ks.map(k=>`<div class="area ea"><span class="an">${AN[k]}</span><span class="bar"><i style="width:${ea[k]*10}%;background:var(--accent)"></i></span><span class="s num">${f1(ea[k])}<small>/10</small></span><span></span></div>`).join('')}</div></section>`:''; })()}`:'<p class="note">반경 2km 안 기존 단지가 2곳 미만이라 예상 입지 등급을 계산하지 않았습니다.</p>'}
-    <div class="callout">${u.late?`공고의 입주예정월(${ymTxt(u.mvn)})은 지났지만 건축물대장(사용승인)과 공동주택관리정보에 아직 올라오지 않아 입주예정으로 둡니다. 사용승인이 확인되면 등급 단지로 바꿉니다.<br>`:``}아직 입주 전이라 종합 등급은 매기지 않습니다. 입주 후 실거래·관리 자료가 쌓이면 평가에 넣습니다.${u.approx?'<br>※ 지도 위치는 근사입니다('+u.gsrc.replace('위치 근사: ','')+').':''}</div>
+    ${upEg(u)}
+    ${u.eloc?`<section class="sec" style="margin:0"><h2>예상 입지 등급 <b style="color:var(--accent)">${u.eloc.g}등급</b> <span style="font-size:13px;font-weight:400;color:var(--muted)">(예상 입지 점수 ${f1(u.eloc.s)}점)</span></h2><p class="note">가장 가까운 기존 단지 ${u.eloc.k||u.eloc.n.length}곳(반경 2km 안)의 입지 점수를 거리로 가중 평균한 추정값입니다. ${(u.eloc.d0||0)>=400?`가장 가까운 단지가 ${(u.eloc.d0/1000).toFixed(1)}km 떨어져 있어 오차가 큽니다. `:''}가까운 곳: ${u.eloc.n.join(' · ')}</p></section>${(()=>{ const ea=u.eloc.a||{}, ks=(M.areaOrder||[]).filter(k=>ea[k]!=null); return ks.length?`<section class="sec" style="margin:0"><h2>예상 영역별 점수</h2><div>${ks.map(k=>`<div class="area ea"><span class="an">${AN[k]}</span><span class="bar"><i style="width:${ea[k]*10}%;background:var(--accent)"></i></span><span class="s num">${f1(ea[k])}<small>/10</small></span><span></span></div>`).join('')}</div></section>`:''; })()}`:'<p class="note">반경 2km 안 기존 단지가 2곳 미만이라 예상 입지 등급을 계산하지 않았습니다.</p>'}
+    <div class="callout">${u.late?`공고의 입주예정월(${ymTxt(u.mvn)})은 지났지만 건축물대장(사용승인)과 공동주택관리정보에 아직 올라오지 않아 입주예정으로 둡니다. 사용승인이 확인되면 등급 단지로 바꿉니다.<br>`:``}${u.eg?'예상 등급은 실거래 전 점수 등급입니다. 등급표·순위에는 넣지 않고, 입주 뒤 실거래가 쌓이면 준공 단지와 같은 시장 조건을 거칩니다.':'아직 입주 전이라 종합 등급은 매기지 않습니다. 입주 후 실거래·관리 자료가 쌓이면 평가에 넣습니다.'}${u.approx?'<br>※ 지도 위치는 근사입니다('+u.gsrc.replace('위치 근사: ','')+').':''}</div>
     ${u.src==='permit'?`<p class="note">청약홈 모집공고가 없어 분양가·경쟁률 자료가 없고, 실제 착공 여부도 자료로 확인하지 못했습니다. 입주 계획 ${ymTxt(u.mvn)}은 ${u.mvnEst?`착공 계획월에 ${DATA.upDur||40}개월(공고 단지의 중위 공사기간)을 더한 값입니다(사업자 계획은 ${ymTxt(u.mvnPlan)}).`:'사업자가 낸 사용검사 계획월입니다.'} 늦어지거나 무산될 수 있습니다.</p>`:`<section class="sec"><h2>주택형별 분양가·청약 경쟁률</h2>${u.cmp&&u.cmp.sup?`<p style="margin:0 0 8px">일반공급 <b class="num">${u.cmp.sup.toLocaleString()}</b>세대 · 1순위 접수 <b class="num">${u.cmp.req1.toLocaleString()}</b>건(평균 <b>${u.cmp.rate1}:1</b>)${u.cmp.short?` · <span style="color:var(--bad-text)">2순위까지 미달 ${u.cmp.short.toLocaleString()}세대(${u.cmp.shortPct}%)</span>`:' · 미달 없음'}</p>`:''}${u.unsold!=null?`<p style="margin:0 0 8px">광주시 미분양 현황(${DATA.unsLbl||'’26.9월말'}): ${u.unsold?`<b style="color:var(--bad-text)">미분양 ${u.unsold}세대</b>`:'미분양 없음'}</p>`:''}${u.tys.length?'':'<p class="note">주택형별 경쟁률 자료가 없습니다.</p>'}<div class="tblwrap"${u.tys.length?'':' hidden'}><table class="t"><thead><tr><th>주택형(전용)</th><th>분양 최고가</th><th>일반공급</th><th>1순위 해당지역</th><th>1순위 기타지역</th><th>2순위 해당지역</th></tr></thead><tbody>${tyRows}</tbody></table></div>
       <p class="note">경쟁률 = 1순위 해당지역 접수 기준(청약홈 표기). 미달은 공급보다 접수가 적었던 세대 수입니다${UP.some(x=>x.rg==='east')?'(광양만권 ‘2순위 해당지역’ 칸은 2순위까지 받은 뒤 최종 미달)':''}. 분양가는 주택형별 최고가(발코니 확장·옵션 제외).</p></section>
     <section class="sec"><h2>분양권 실거래</h2>${silv}</section>
@@ -1755,7 +1769,7 @@ function openUpList(){ const ov=$('ovUpl'); ov.hidden=false;
     const short=T1.reduce((a,t)=>a+Math.max(0,t.gen-sm(t,['r1h','r1e','r2h','r2e'])),0);   // v2.1.5 1·2순위 접수가 일반공급보다 적었던 세대(주택형별로 더함)
     const rate=rv!=null?`<span${rv<1?' class="bad"':''}>${rv.toFixed(rv<10?2:1)}:1</span>`:'';
     const uns=u.unsold!=null?`<span${u.unsold>0?' class="bad"':''}><i>미분양</i>${u.unsold.toLocaleString()}세대</span>`:(short>0?'<span><i>미분양</i>미공개</span>':'');
-    return `<button class="ucard" data-id="${u.id}"><span class="dl-n">${u.eloc?gPill(u.eloc.g,'예상 '):''}${u.n}</span><span class="sub">${[String(u.addr).split(/\s+/).slice(0,2).join(' '), String(u.b||'').split(',')[0].replace(/\(주\)|주식회사/g,'').trim(), (u.u||0).toLocaleString()+'세대', u.rent?'임대':''].filter(Boolean).join(' · ')}</span>
+    return `<button class="ucard" data-id="${u.id}"><span class="dl-n">${u.eg?gPill(u.eg.g,'예상 '):''}${u.n}</span><span class="sub">${[String(u.addr).split(/\s+/).slice(0,2).join(' '), String(u.b||'').split(',')[0].replace(/\(주\)|주식회사/g,'').trim(), (u.u||0).toLocaleString()+'세대', u.rent?'임대':''].filter(Boolean).join(' · ')}</span>
       <span class="ukv"><span><i>${u.cf===false?'입주 계획':'입주'}</i>${ymTxt(u.mvn)}${u.late?' <em>예정월 지남</em>':''}</span>${p?`<span><i>분양가</i>${eok(p.top)} <em>${p.a}㎡</em></span>`:''}${rate?`<span><i>1순위</i>${rate}</span>`:''}${short>0?`<span class="bad"><i>청약 미달</i>${short.toLocaleString()}세대</span>`:''}${uns}${q?`<span><i>분양권</i>${eok(q[3])} <em>${q[0]}㎡ ’${q[4]}</em></span>`:''}</span></button>`; };
   grp(LC,Y); grp(LP,YP); const sec=M=>[...M].map(([y,o])=>`<div class="dday"><b>${y}년</b><span>${o.u.toLocaleString()}세대 · ${o.n}곳</span></div><div class="ugrid">${o.L.map(card).join('')}</div>`).join('');
   const body=sec(Y)+(LP.length?`<h3 class="uph">사업승인 단계 <span>청약 공고 없음 · 착공 미확인 · ${LP.length}곳 ${totP.toLocaleString()}세대</span></h3>`+sec(YP):'');
@@ -1833,16 +1847,17 @@ function openMethod(){
   const cond=[['점수 등급','단지 점수 순으로 줄 세워 수능 비율(4·7·12·17·20·17·12·7·4%)로 1~9등급','출발 등급'],
     ['시장 검증(1~3등급)','시장이 매긴 <b>자리값</b>과 그 단지의 <b>㎡당 실거래가</b>가 모두 1등급은 상위 11%, 2등급은 23%, 3등급은 40% 안이어야 함','못 미치면 그 수준에 맞는 등급으로 내림(4등급까지만)'],
     ['1등급 추가 조건','자리값·실거래가 모두 광주 상위 '+(M.p1pct||11)+'% 안(신축·대단지 프리미엄은 인정)','둘 다 만족해야 1등급'],
-    ['시장 보정(올림)','자리값·실거래가 등급이 모두 점수 등급보다 높고 최근 2년 매매 10건 이상','점수 등급보다 한 단계 위'],
-    ['신축·시세 하한(올림)','준공 10년 이내 · 400세대 이상 · 2년 매매 10건 이상 · 실거래가 상위 11% / 23% / 40% 안','최소 3등급 / 4등급 / 5등급'],
+    ['시장 보정(올림)','자리값·실거래가 등급이 모두 점수 등급보다 높고 최근 2년 매매 10건 이상(준공 5년 안 단지는 건물 몫을 뺀 땅값이 하위 23%면 제외)','점수 등급보다 한 단계 위'],
     ['100세대 미만','소단지','최고 3등급(2년 매매 10건 + 실거래가 상위 7%면 2등급)'],
     ['전 세대 59㎡ 미만','소형·원룸형 단지','최고 4등급'],
     ['실거래 없음','최근 2년 매매 0건(시세 확인 불가)','최고 3등급'],
     ['미분양','준공 때·지금 미분양 비율 10% 미만 / 10~20 / 20~30 / 30% 이상','최고 2 / 3 / 4 / 5등급'],
-    ['임대 단지','분양형태가 임대','최고 4등급 · 거래 활발도 0점'],
-    ['빈자리','조건으로 내려간 단지의 자리','아래 단지로 채우지 않음']];
+    ['임대 단지','분양형태가 임대(등급은 점수로 정해진 분양 단지의 기준선으로 매김)','최고 4등급 · 거래 활발도 0점 · 4점 감점'],
+    ['빈자리','조건으로 내려간 단지의 자리','아래 단지로 채우지 않음'],
+    ...(CX.some(c=>c.why==='mktfl')?[['시장 하한(올림)','건물 몫을 뺀 땅값과 실거래가가 모두 좋은 단지(최근 2년 매매 10건 이상)','그 시장 등급보다 한 단계 넘게 아래로 가지 않음(점수 등급에서 두 단계까지)']]:[]),
+    ['입주예정(예상 등급)','준공 단지와 같은 식 · 입지는 반경 2km 기존 단지로 추정 · 상품성은 모집공고문(없는 항목은 같은 규모 신축 중앙값)','최고 3등급 · 등급표·순위에서 뺌']];
   const ctab=`<table class="calc ct3"><thead><tr><th>조건</th><th>기준</th><th>결과</th></tr></thead><tbody>${cond.map(r=>`<tr><td class="ck"><b>${r[0]}</b></td><td class="cv">${r[1]}</td><td class="cr">${r[2]}</td></tr>`).join('')}</tbody></table>`;   // v1.7.4 휴대폰에서는 표 대신 조건 → 기준 → 결과를 위아래로(좁은 칸에서 3~4줄로 꺾이던 것)
-  const pen=[['복도 유형','복도식 · 혼합식(복도식 동의 세대 비중만큼, 건축물대장 기준. 못 가리면 임대 세대 비중)','2 · 2 × 비중'],['나홀로아파트','동 1개 단지(세대수는 상품성에서 이미 반영)','1~2(2 × (1 − 세대÷600))'],['평형 구성','전 세대 84㎡ 미만 · 59㎡ 미만','1 · 2'],['소음','큰 도로 200m · 지상 철도 100m · 공항 3km 안','최대 2'],['악취','산업단지 · 축사 · 퇴비 사업장','최대 2'],['청소년 유해업소','단지 경계 200m 안 유흥·숙박·노래방·PC방 등','최대 3'],['기피시설','1km 안 하수·소각·매립·교정·장사시설, 차량기지·발전소·변전소','최대 3'],['노후 빌라·원룸촌','단지 둘레의 노후 다세대·다가구 비율','최대 2']];
+  const pen=[['복도 유형','복도식 · 혼합식(복도식 동의 세대 비중만큼, 건축물대장 기준. 못 가리면 임대 세대 비중)','2 · 2 × 비중'],['나홀로아파트','동 1개 단지(세대수는 상품성에서 이미 반영)','1~2(2 × (1 − 세대÷600))'],['평형 구성','전 세대 84㎡ 미만 · 59㎡ 미만','1 · 2'],['소음','큰 도로 200m · 지상 철도 100m · 공항 3km 안','최대 2'],['악취','산업단지 · 축사 · 퇴비 사업장','최대 2'],['청소년 유해업소','단지 경계 200m 안 유흥·숙박·노래방·PC방 등','최대 3'],['기피시설','1km 안 하수·소각·매립·교정·장사시설, 차량기지·발전소·변전소','최대 3'],['노후 빌라·원룸촌','단지 둘레의 노후 다세대·다가구 비율','최대 2'],['임대','전체 임대 · 임대 혼합(임대 세대 비율, 확인된 단지만)','4 · 2 × 비율'],['미분양','광주시 미분양 현황의 미분양 세대 비율','15 × 비율, 최대 3']];
   const ptab=`<table class="calc ct3 pen"><thead><tr><th>항목</th><th>기준</th><th>감점</th></tr></thead><tbody>${pen.map(r=>`<tr><td class="ck"><b>${r[0]}</b></td><td class="cv">${r[1]}</td><td class="n cr">${r[2]}</td></tr>`).join('')}</tbody></table>`;
   const itemsT2 = ord.map(a=>`<details class="mi"><summary><b>${AN[a]}</b> <span class="ver">${pc(a)}%</span> <span class="sm">${AD[a]}</span></summary><table class="calc it3"><tbody>${Object.keys(IN[a]).map(k=>`<tr><td><b>${(a==='S'&&SNAME[k])?(({S6:'영유아',S1t:'초등',S1c:'초등',S2:'초등',S3:'중학교',S4:'중학교',S8:'중학교',S7t:'고등학교',S7a:'고등학교',S5a:'학원',S5b:'학원'})[k]+' · '+SNAME[k]):NAMES[k]}</b></td><td class="n">${(M.itemW[k]*100).toFixed(1)}%</td><td>${RULE[k]}${(M.basis&&M.basis.item[k])?`<span class="sm sb">근거: ${M.basis.item[k]}</span>`:''}</td></tr>`).join('')}</tbody></table>${(M.basis&&M.basis.area[a])?`<p class="sm">영역 근거: ${M.basis.area[a]}</p>`:''}</details>`).join('');
   const basisL = M.basis?`<ul class="sm">${Object.entries({grade:'등급 비율',price:'실거래가 조건',unsold:'미분양',small:'소단지',unit:'전 세대 59㎡ 미만',old:'구축',walk:'도보 시간',harm:'청소년 유해업소',noise:'소음',nimby:'기피시설',villa:'노후 빌라·원룸촌',rent:'임대 단지',weight:'영역 비중',penalty:'보정 합계'}).filter(([k])=>M.basis.rule[k]).map(([k,n])=>`<li><b>${n}</b>: ${M.basis.rule[k]}</li>`).join('')}</ul>`:'';
@@ -1857,7 +1872,7 @@ function openMethod(){
     ['5등급이면 나쁜 집인가요?','아닙니다. 광주 전체를 수능처럼 상대평가로 나눈 것이라 5등급은 "광주 한가운데"라는 뜻입니다. 1~3등급(상위 23%)이면 교육·생활·교통이 고루 갖춰진 편입니다.'],
     ['동네 등급인가요, 단지 등급인가요?','단지 등급입니다. 같은 동네라도 30년 넘은 구축, 100세대 미만 소단지, 원룸형 단지는 등급이 낮게 나옵니다. 지도를 넓게 보면 동네 평균, 확대하면 단지별 등급이 나옵니다.'],
     ['왜 이 단지가 이 등급인가요?','단지를 누르면 "점수로는 2등급이지만 실거래가가 상위 38%라 3등급입니다"처럼 이유가 한 줄로 나옵니다. 등급이 이상하다 싶으면 그 문장을 먼저 봐 주세요.'],
-    ['신축인데 왜 등급이 낮나요?','신축 프리미엄은 단지 상품성(20%)과 시장 검증에서 인정합니다. 그래도 낮다면 학원가·초등 통학·생활 편의 같은 입지 점수가 낮은 경우입니다. 준공 10년 이내·400세대 이상이고 실거래가가 상위 40% 안이면 최소 4등급은 보장합니다.'],
+    ['신축인데 왜 등급이 낮나요?','신축 프리미엄은 단지 상품성(20%)에 들어 있고, 시장 검증에서도 빼지 않고 봅니다. 그래도 낮다면 학원가·초등 통학·생활 편의 같은 입지 점수가 낮은 경우입니다. 실거래가가 높아도 건물 몫을 뺀 땅값이 받쳐 주지 않으면 등급을 올리지 않습니다.'],
     ['제 기준은 다른데요?','기본 등급은 교육 35%를 가장 크게 보는 연구원 기준입니다. 아이가 없거나 직장이 더 중요하면 <b>내 조건으로 찾기</b>에서 비중을 바꿔 보세요. 내 기준으로 다시 매긴 등급이 지도에 나옵니다.'],
     ['앞으로 오를 집을 알려 주나요?','아닙니다. 지금까지의 공개 자료로 지금의 입지를 평가한 것입니다. 투자 추천이나 가격 전망이 아니며, 최종 판단은 임장과 본인 상황으로 하셔야 합니다.']];
   const faqH=faq.map(q=>`<details class="mi faq"><summary><b>${q[0]}</b></summary><p>${q[1]}</p></details>`).join('');
@@ -1956,7 +1971,7 @@ function nvInit(){
 }
 const NVD=new Map(), NVU=new Map();
 function nvUp(show){
-  UP.forEach(u=>{ let m=NVU.get(u.id); if(!m){ m=new naver.maps.Marker({position:new naver.maps.LatLng(u.lat,u.lon), icon:{content:`<div class="nmw"><div class="nup" title="입주예정 · ${u.n} · ${ymTxt(u.mvn)}${u.eloc?` · 예상 입지 ${u.eloc.g}등급`:''}">${u.eloc?`예정 ${u.eloc.g}등급`:'입주예정'}</div></div>`, anchor:new naver.maps.Point(0,0)}, zIndex:150});
+  UP.forEach(u=>{ let m=NVU.get(u.id); if(!m){ m=new naver.maps.Marker({position:new naver.maps.LatLng(u.lat,u.lon), icon:{content:`<div class="nmw"><div class="nup" title="입주예정 · ${u.n} · ${ymTxt(u.mvn)}${u.eg?` · 예상 ${u.eg.g}등급(실거래 전)`:''}">${u.eg?`예정 ${u.eg.g}등급`:'입주예정'}</div></div>`, anchor:new naver.maps.Point(0,0)}, zIndex:150});
     naver.maps.Event.addListener(m,'click',()=>openUp(u.id)); NVU.set(u.id,m); }
     m.setMap(show?NV:null); });
 }

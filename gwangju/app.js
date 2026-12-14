@@ -12,8 +12,8 @@ const f1 = v => v==null?'–':(Math.round(v*10)/10).toFixed(1);
 const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4)), N = CX.length, NF = M.Nfinal;
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
-const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.4.0';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
+const APPV='v3.4.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -389,7 +389,7 @@ function personal(c){
   if (!ws) return null;
   return Math.max(0, s/ws*10-(c.Msum||0));
 }
-function applyMine(){   // v1.4.1 연구원: 내 조건은 등급을 새로 매기지 않음 — 기본 등급은 그대로, 내 점수와 순위만
+function applyMine(){ { const b=$('btnMine'); if(b) b.classList.toggle('on',!!S.mine); }   // v3.4.1 내 조건이 켜졌을 때만 꽉 찬 파랑(꺼져 있어도 '선택된 탭'처럼 보였음) · v1.4.1 연구원: 내 조건은 등급을 새로 매기지 않음 — 기본 등급은 그대로, 내 점수와 순위만
   if (!S.mine){ CX.forEach(c=>{c.ps=null; c.pg=null; c.pr=null;}); return; }
   CX.forEach(c=>{ c.ps=personal(c); c.pg=null; });
   // 내 점수를 기본 점수와 같은 자(평균·표준편차)로 맞춤 — 80점대가 상위권이라는 감각이 그대로 유지되게
@@ -964,10 +964,7 @@ function hxChart(el, c, b, M, r, tr, px, opt){   // 월 중위 선 + 개별 거�
   svg.append('g').attr('class','ax').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(tTicksY(y,5)).tickFormat(fmtY).tickSize(-(W-m.l-m.r)).tickPadding(8)).call(g=>g.select('.domain').remove()).call(g=>g.selectAll('.tick line').attr('stroke','var(--line)'));
   if(ym>=i0&&ym<=i1){ svg.append('line').attr('x1',x(ym)).attr('x2',x(ym)).attr('y1',m.t).attr('y2',vBot).attr('stroke','var(--muted)').attr('stroke-opacity',.6).attr('stroke-dasharray','2 4'); svg.append('text').attr('class','tin').attr('x',x(ym)+4).attr('y',m.t+11).text('입주'); }
   let pkOn=false; if(pkv){ const yy=y(pkv); if(yy>=m.t&&yy<=yB){ pkOn=true; svg.append('line').attr('class','pkln').attr('x1',m.l).attr('x2',W-m.r).attr('y1',yy).attr('y2',yy).attr('stroke','var(--over)').attr('stroke-opacity',.75).attr('stroke-width',1.2).attr('stroke-dasharray','5 4');
-    svg.append('text').attr('class','tin pkt').attr('x',m.l+4).attr('y',yy-4).attr('fill','var(--over)').text(`전고점 ${tEok(pkv)}`); } }
-  if(pkOn&&opt.pk.mx&&opt.pk.mx[1]>pkv){ const d=String(opt.pk.mx[0]), mi=M.indexOf(d.slice(0,4)+'-'+d.slice(4,6)), v=opt.pk.mx[1];   // 최고 거래(1건)가 전고점 선 위에 찍힐 때 그 점이 무엇인지 표시
-    if(mi>=i0&&mi<=i1&&y(v)>=m.t-2){ const cx=x(mi), cy=y(v), rt=cx>W*0.6; svg.append('circle').attr('cx',cx).attr('cy',cy).attr('r',4.5).attr('fill','none').attr('stroke','var(--over)').attr('stroke-width',1.6);
-      svg.append('text').attr('class','tin pkt').attr('x',cx+(rt?-8:8)).attr('y',cy+4).attr('text-anchor',rt?'end':'start').text(`최고 거래 1건 ${tEok(v)}`); } }
+    svg.append('text').attr('class','tin pkt').attr('x',m.l+4).attr('y',yy-4).attr('fill','var(--over)').text(`전고점(석 달 중위) ${tEok(pkv)}`); } }
   // 거래량
   const nmax=Math.max(1,d3.max(pts,p=>p.n)||1), yv=d3.scaleLinear().domain([0,nmax]).range([vBot,vT]), bw=Math.max(1.5,Math.min(14,(W-m.l-m.r)/span*0.62));
   svg.append('text').attr('class','vlab').attr('x',m.l-8).attr('y',vT+VB/2+4).attr('text-anchor','end').text('거래량');
@@ -983,8 +980,10 @@ function hxChart(el, c, b, M, r, tr, px, opt){   // 월 중위 선 + 개별 거�
   // 최고·최저(개별 거래가 있으면 거래 기준, 없으면 월 중위 기준)
   const pool=dots.filter(p=>!p.k).length>=2?dots.filter(p=>!p.k).map(p=>({x:p.x,v:p.v})):pts.map(p=>({x:p.i,v:p.v}));
   if(pool.length>=2){ const mx=pool.reduce((a,p)=>p.v>a.v?p:a), mn=pool.reduce((a,p)=>p.v<a.v?p:a);
+    const one=dots.filter(p=>!p.k).length>=2;   // v3.4.1 최고·최저에 가격 · 개별 거래면 '거래'(전고점 선은 석 달 중위라 최고 거래보다 낮을 수 있음)
     [[mx,'최고','#f04452',-10],[mn,'최저','#3182f6',18]].forEach(([p,t,c2,dy])=>{ const cx=x(p.x), cy=y(p.v); svg.append('circle').attr('cx',cx).attr('cy',cy).attr('r',4).attr('fill',c2).attr('stroke','var(--surface)').attr('stroke-width',1.5);
-      svg.append('text').attr('class','mk').attr('x',Math.max(m.l+12,Math.min(W-m.r-12,cx))).attr('y',Math.max(m.t+10,Math.min(yB-4,cy+dy))).attr('text-anchor','middle').attr('fill',c2).text(t); }); }
+      const lab=`${t}${one?' 거래':''} ${tEok(p.v)}`, an=cx>W-m.r-60?'end':cx<m.l+60?'start':'middle';
+      svg.append('text').attr('class','mk').attr('x',an==='end'?Math.min(W-m.r,cx+6):an==='start'?Math.max(m.l,cx-6):cx).attr('y',Math.max(m.t+10,Math.min(yB-4,cy+dy))).attr('text-anchor',an).attr('fill',c2).text(lab); }); }
   const tx=tTicksX(M,i0,i1,span<=30?6:span<=72?12:span<=150?24:48,W-m.l-m.r);
   svg.append('g').attr('class','ax').attr('transform',`translate(0,${vBot})`).call(d3.axisBottom(x).tickValues(tx.tv).tickSize(4).tickPadding(6).tickFormat(tx.f)).call(g=>g.select('.domain').remove()).call(g=>g.selectAll('.tick line').attr('stroke','var(--line)'));
   // 말풍선: 기본은 가장 최근 달, 마우스·손가락으로 이동
@@ -1143,7 +1142,7 @@ function renderDetail(){
       <div class="ghist" id="xGh" hidden></div>
     </section>
     <div class="dinfo">${factsHTML(c)}${(c.b||c.offi)?`<div class="dmeta">${c.b?`시공 ${xEsc(upLat(c.b))}`:''}${c.b&&c.offi?' · ':''}${c.offi?'같은 건물에 오피스텔 있음(세대수는 아파트만)':''}</div>`:''}<div class="tags">${tagsShow(c)}</div></div>
-    ${(c.M&&c.M.length)?`<section class="sec"><h2>보정 감점 <span style="font-weight:500;color:var(--muted);font-size:12px">시장에서 할인되는 단지 특성</span></h2><div>${c.M.map(m=>`<div class="it"><span class="in">${m[0]}</span>${m[1]<0?`<span class="iv num" style="color:var(--accent)">+${f1(-m[1])}</span>`:`<span class="iv num" style="color:var(--bad-text)">−${f1(m[1])}</span>`}<span class="ir">${mTx(m[2])}</span></div>`).join('')}</div></section>`:'<p class="note">보정 감점 없음(복도식·나홀로·소음·유해업소 등 해당 없음)</p>'}
+    ${(c.M&&c.M.length)?`<section class="sec"><h2>보정 감점 <span style="font-weight:500;color:var(--muted);font-size:12px">시장에서 할인되는 단지 특성</span></h2><div>${c.M.map(m=>`<div class="it"><span class="in">${m[0]}</span>${m[1]<0?`<span class="iv num" style="color:var(--accent)">+${f1(-m[1])}</span>`:`<span class="iv num" style="color:var(--bad-text)">−${f1(m[1])}</span>`}<span class="ir">${mTx(m[2])}</span></div>`).join('')}</div></section>`:''}
     <section class="pros"><div class="p"><h3>장점</h3><ul>${pro}</ul></div><div class="c"><h3>약점</h3><ul>${con}</ul></div></section>
     ${S.mine?'':altsHTML(c)}
     <section class="sec" id="dsArea"><h2>영역별 점수</h2><div>${areas}</div></section>
@@ -1290,7 +1289,7 @@ $('q').addEventListener('input',e=>{
   box.innerHTML = (sh.map((h,i)=>`<button data-sch="${i}"><span class="sgn"><span class="sgi">${SCH_ICON}</span>${xEsc(h.n)}</span><span class="sgm">${h.L?`배정 단지 ${h.L.length.toLocaleString()}곳`:`${SKL[h.lv]} · 학교 정보`}</span></button>`).join('')
     + hits.map(c=>`<button data-id="${c.id}"><span class="sgn">${dn(c)}</span><span class="sgm">${c.gu} · ${gLab(c)} · ${f1(scoreOf(c))}점</span></button>`).join('')) || '<div class="empty" style="padding:12px">검색 결과 없음</div>';
   box.hidden=false;  if(innerWidth<=600){ try{ box.style.top=Math.round($('q').getBoundingClientRect().bottom+6)+'px'; }catch(e){} } else box.style.top='';   // v3.1.3 휴대폰: 제안 목록은 화면 폭(위치는 검색창 바로 아래)
-  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ box.hidden=true; e.target.value=''; select(b.dataset.id); });
+  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ box.hidden=true; e.target.value=''; e.target.blur(); select(b.dataset.id); });   // v3.4.1 단지를 고른 뒤 휴대폰 자판이 남아 상세를 가리던 것
   box.querySelectorAll('[data-sch]').forEach(b=>b.onclick=()=>{ box.hidden=true; e.target.value=''; e.target.blur(); const h=sh[+b.dataset.sch]; if(h.L) schSet(h); else { schGo(h.n); openSchool(h.n); } });
   if(!X && q.length>=2) xLoad().then(x=>{ if(x && $('q').value.trim()===q) $('q').dispatchEvent(new Event('input')); });   // 자료가 늦게 오면 한 번 다시 찾음
 });
@@ -1866,7 +1865,7 @@ function openCmp(){
   if(S.cmp.length&&(typeof TD==='undefined'||!TD)) loadDash().then(()=>{ if(!ov.hidden) openCmp(); }).catch(()=>{});   // v3.4.0 전고점 대비 줄(시세 자료를 받으면 다시 그림)
   const L=S.cmp.map(id=>CX.find(c=>c.id===id));
   const rows=[['종합점수',c=>scoreOf0(c),1,v=>f1(v)],['등급',c=>c.grade,-1,v=>v+'등급'],['입지점수',c=>c.loc??c.locTent,1,v=>f1(v)],...AREAS.map(a=>[AN[a],c=>c.area[a],1,v=>f1(v)]),
-    ['자료 충족률',c=>c.cover,1,v=>f1(v)+'%'],['실거래가',c=>repPrice(c),-1,eok],['가격 판정',c=>c.gap,-1,pct],['전고점 대비',c=>{ const m=pkAll(), o=m&&m.get(c.id); return o?o.d:null; },0,pkTxt],['매매회전율',c=>c.qr,1,v=>v.toFixed(1)+'%'],['세대수',c=>c.u,1,v=>v.toLocaleString()],['사용승인',c=>c.y,1,v=>v+'년'],['세대당 주차',pkU,1,v=>v.toFixed(2)+'대'],['용적률',c=>c.far,-1,v=>Math.round(v)+'%']];
+    ['자료 충족률',c=>c.cover,1,v=>f1(v)+'%'],['실거래가',c=>repPrice(c),-1,eok],['가격 판정',c=>c.gap,-1,pct],['전고점 대비',c=>{ const m=pkAll(), o=m&&m.get(c.id); return o?(o.hi?'신고가':o.d):null; },0,v=>typeof v==='string'?v:pkTxt(v)],['매매회전율',c=>c.qr,1,v=>v.toFixed(1)+'%'],['세대수',c=>c.u,1,v=>v.toLocaleString()],['사용승인',c=>c.y,1,v=>v+'년'],['세대당 주차',pkU,1,v=>v.toFixed(2)+'대'],['용적률',c=>c.far,-1,v=>Math.round(v)+'%']];
   const body = L.length ? `<div class="tblwrap"><table class="t cmp${L.length>4?' many':''}"><thead><tr><th></th>${L.map((c,k)=>`<th><span class="ch">${L.length>1?cmpGlyph(k):''}<button class="cx" data-id="${c.id}" aria-label="${dn(c)} 비교에서 빼기" title="비교에서 빼기">✕</button></span><span class="cd">${dnParts(c)[0]}</span><span class="cn">${dnParts(c)[1]}</span></th>`).join('')}</tr></thead><tbody>${rows.filter(r=>L.some(c=>r[1](c)!=null)).map(([n,f,dir,fmt])=>{ const vs=L.map(f); const valid=vs.filter(v=>v!=null); const best=valid.length>1&&dir?(dir>0?Math.max(...valid):Math.min(...valid)):null; return `<tr><td>${n}</td>${vs.map(v=>`<td class="num ${v!=null&&v===best?'best':''}">${v==null?'–':(fmt?fmt(v):v)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div><div class="chart" id="cchart"></div><p class="note">파란 굵은 글씨 = 해당 항목 가장 좋은 값(가격 판정은 낮을수록) · 실거래가 = 대표 평형 최근 실거래가</p>` : `<div class="empty">단지 상세에서 단지 이름 옆 ☆를 눌러 최대 10곳까지 비교하세요. 10곳이 넘으면 가장 먼저 넣은 단지가 빠집니다.</div>`;
   ov.innerHTML=`<div class="drawer wide" role="dialog" aria-modal="true" aria-labelledby="cmpT"><div class="dh"><h2 id="cmpT">단지 비교</h2><button class="back" id="cClose" aria-label="닫기">✕</button></div><div class="db">${body}</div><div class="df"><button class="btn" id="cClear">비우기</button>${L.length?`<button class="btn" id="cShare">공유 링크 복사</button><span class="sm" id="cShareMsg" aria-live="polite"></span>`:``}</div></div>`;
   if (L.length) cmpChart($('cchart'), L);

@@ -116,18 +116,30 @@ def build(rows, cxs, today, src_text, silv=None, start=None, excl_direct=False, 
             #   → 고점 = 3개월(그 달과 앞 두 달) 거래 3건 이상인 구간의 중위가 중 가장 높은 값. 그런 구간이 없으면 가장 비싼 1건(건수 1로 표시)
             _bm = collections.defaultdict(list)
             for t in tb: _bm[MI[t[0]]].append(t[1])
+            #   v3.4.0 거래가 드문 평형(석 달에 1~2건)은 고점 시기가 석 달 3건을 못 채워 고점이 낮게 잡히던 것
+            #     (첨단삼성 84㎡: ’21.8 4.0억 · ’21.12 4.5억 · ’22.2 4.2억이 모두 석 달 1건이라 ’21.2 3.2억이 고점으로 잡힘)
+            #   → 석 달 3건이 안 되는 시기는 '이어진 거래 3건(12개월 안)'의 중위도 후보로. 거래가 많은 시기는 예전처럼 석 달 중위만(작은 묶음일수록 높게 튀는 것 방지)
+            #   pkw = 묶은 기간(달 수: 석 달 묶음은 3, 이어진 3건은 첫 거래~끝 거래 달 수)
             _best = None
             for i in sorted(_bm):
                 _w = [p for j in (i - 2, i - 1, i) for p in _bm.get(j, [])]
                 if len(_w) >= 3:
                     _m = _med(_w)
-                    if _best is None or _m > _best[0]: _best = (_m, M[i], len(_w))
-            if _best is None: _t = max(tb, key=lambda t: t[1]); _best = (_t[1], _t[0], 1)
+                    if _best is None or _m > _best[0]: _best = (_m, M[i], len(_w), 3)
+            _ts = sorted(tb, key=lambda t: t[3])
+            for j in range(2, len(_ts)):
+                i = MI[_ts[j][0]]
+                if sum(len(_bm.get(q, [])) for q in (i - 2, i - 1, i)) >= 3: continue   # 그 시기는 석 달 중위로 이미 봄
+                i0 = MI[_ts[j - 2][0]]
+                if i - i0 > 11: continue
+                _m = _med([t[1] for t in _ts[j - 2:j + 1]])
+                if _best is None or _m > _best[0]: _best = (_m, M[i], 3, i - i0 + 1)
+            if _best is None: _t = max(tb, key=lambda t: t[1]); _best = (_t[1], _t[0], 1, 1)
             last = max(tb, key=lambda t: t[3])
             d.update(p=p_now, c12=(round((p_now / p12 - 1) * 100, 1) if p12 and p_now else None), c36=(round((p_now / p36 - 1) * 100, 1) if p36 and p_now else None),
-                     peak=_best[0], pk=_best[1], pkn=_best[2], vs=(round(p_now / _best[0] * 100) if p_now else None), last=[last[3], last[1], round(last[2], 1)])
+                     peak=_best[0], pk=_best[1], pkn=_best[2], pkw=_best[3], vs=(round(p_now / _best[0] * 100) if p_now else None), last=[last[3], last[1], round(last[2], 1)])
         else:
-            d.update(p=None, c12=None, c36=None, peak=None, pk=None, pkn=None, vs=None, last=None)
+            d.update(p=None, c12=None, c36=None, peak=None, pk=None, pkn=None, pkw=None, vs=None, last=None)
         if sv:
             d["sv"] = sparse(sv); d["svn"] = round(sum(t[4] for t in sv)); ls = max(sv, key=lambda t: t[3]); d["svl"] = [ls[3], ls[1], round(ls[2], 1)]
         return d
@@ -160,6 +172,13 @@ def build(rows, cxs, today, src_text, silv=None, start=None, excl_direct=False, 
     for cid in px:
         rs = [(MI[m], d % 100, p, round(a * 100), 0, fl) for m, p, a, d, fl in raw(cid, BYK) if MI[m] >= N - TX_MONTHS] + [(MI[m], d % 100, p, round(a * 100), 1, fl) for m, p, a, d, fl in raw(cid, SVK) if MI[m] >= N - TX_MONTHS]
         if rs: rs.sort(key=lambda t: (-t[0], -t[1], -t[2])); tx[cid] = [v for t in rs for v in t]
+        # v3.4.0 전고점 화면: 평형대별 최고 거래 1건 [연월일, 금액, 전용㎡, 층](해제·직거래 제외 · 같은 값이면 먼저 거래). 전고점(3개월 중위)과 나란히 보여 줌 — 다른 서비스의 '최고가'와 견줄 수 있게
+        _mx = {}
+        for m, p, a, d, fl in raw(cid, BYK):
+            k = band(a); o = _mx.get(k)
+            if o is None or p > o[1] or (p == o[1] and d < o[0]): _mx[k] = [d, p, round(a, 1), int(fl or 0)]
+        for k, v in _mx.items():
+            if k in px[cid]["b"] and px[cid]["b"][k].get("p") is not None: px[cid]["b"][k]["mx"] = v
         rr = [(MI[m], d % 100, dep, mon, round(a * 100), fl, ct) for m, dep, mon, a, d, fl, ct in raw(cid, RNK) if MI[m] >= N - TX_MONTHS]
         if rr: rr.sort(key=lambda t: (-t[0], -t[1], -t[2])); rtx[cid] = [v for t in rr for v in t]
         # 전세(월세 0) 평형대별 월 중위 보증금 → px[cid]["r"][평형대] = {s:[간격, 중위, 건수], n, p(최근 3개월 중위, 부족하면 6개월), pk(그 달 수)}

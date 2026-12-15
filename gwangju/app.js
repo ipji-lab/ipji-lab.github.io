@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.5.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.5.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -83,9 +83,29 @@ try { const v = JSON.parse(localStorage.getItem('dn10-cmp')||'null'); if (Array.
 try { const m = /[#&]cmp=([^&]+)/.exec(location.hash); if (m) { const ids = decodeURIComponent(m[1]).split(',').filter(id=>CX.some(c=>c.id===id)); if (ids.length) { S.cmp = [...new Set([...S.cmp.filter(id=>!ids.includes(id)), ...ids])].slice(-CMP_MAX); try{ localStorage.setItem('dn10-cmp', JSON.stringify(S.cmp)); }catch(e){} S._cmpFromLink = ids.length; history.replaceState(null,'',location.pathname+location.search); } } } catch(e){}   // v1.9.0 연구원(11.9): 비교 단지를 주소(#cmp=)에 담아 다른 기기·다른 사람과 공유. 주소로 들어오면 그 단지들을 내 비교 목록에 더함   // v1.7.0 관심(비교) 단지 복원
 // ── v2.5.0 단지 바로가기 주소(연구원 ’26.11.21): 주소 끝 #c=단지번호 로 그 단지 상세를 바로 엶. 상세를 열면 주소창도 그 단지 주소로 바뀜(뒤로 가기 기록은 늘리지 않음)
 let START_C=null; try { const m=/[#&]c=([^&]+)/.exec(location.hash); if (m){ const id=decodeURIComponent(m[1]); if (CX.some(c=>c.id===id)) START_C=id; } } catch(e){}
-function syncHash(){ try{ const want=(S.view==='detail'&&S.sel)?'#c='+encodeURIComponent(S.sel):'', cur=location.hash;
-  if (want){ if (cur!==want) history.replaceState(null,'',location.pathname+location.search+want); }
-  else if (/^#c=/.test(cur)) history.replaceState(null,'',location.pathname+location.search); }catch(e){} }
+/* v3.5.2 휴대폰 뒤로가기(연구원 ’26.12.15 '단지 정보를 보다가 뒤로가기를 누르면 서비스가 아예 닫힘'): 이전에는 주소를 바꿀 때 기록을 쌓지 않아(replaceState)
+   뒤로가기가 곧 사이트를 떠나는 것이었음. 이제 단지 상세·창(비교·평가기준 등)·필터 창을 열면 기록을 한 칸씩 쌓고, 뒤로가기는 맨 위 화면을 닫음
+   (상세는 열기 전 지도·목록 상태로). 화면의 ✕·‹로 닫으면 쌓은 칸을 되감아 기록이 늘지 않게 함. 단지에서 단지로 넘어가면 칸을 더 쌓지 않음(뒤로 = 지도) */
+const NAV={d:0, skip:0, sheet:null, top:0};
+const NAV_OV=['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk'];
+const navOv=()=>NAV_OV.some(id=>{ const o=document.getElementById(id); return !!(o&&!o.hidden); });
+const navPop=()=>{ const p=document.getElementById('fpop'); return !!(p&&!p.hidden); };
+const navWant=()=>(S.view==='detail'&&S.sel?1:0)+(navOv()?1:0)+(navPop()?1:0);
+const navUrl=()=>location.pathname+location.search+((S.view==='detail'&&S.sel)?'#c='+encodeURIComponent(S.sel):(/^#c=/.test(location.hash)?'':location.hash));   // #c= 말고 다른 주소 끝(#cmp=·#toggle-goatcounter)은 그대로 둠
+function syncHash(){ try{ const w=navWant();
+  if (w>NAV.d){ while(NAV.d<w){ NAV.d++; history.pushState({ipji:NAV.d},'',navUrl()); } }
+  else if (w<NAV.d){ const n=NAV.d-w; NAV.d=w; NAV.skip++; history.go(-n); }   // 화면에서 닫음 → 쌓은 칸 되감기(이때 오는 popstate는 건너뜀)
+  else if (location.pathname+location.search+location.hash!==navUrl()) history.replaceState(history.state,'',navUrl()); }catch(e){} }
+addEventListener('popstate',e=>{ try{
+  if (NAV.skip){ NAV.skip--; if (location.pathname+location.search+location.hash!==navUrl()) history.replaceState(history.state,'',navUrl()); return; }
+  const st=(e.state&&e.state.ipji)||0;
+  if (st>NAV.d){ NAV.d=st; const m=/^#c=([^&]+)/.exec(location.hash); if(m){ const id=decodeURIComponent(m[1]); if(id!==S.sel&&CX.some(c=>c.id===id)) select(id); } syncHash(); return; }   // 앞으로 가기
+  NAV.d=st;
+  if (navPop()){ S.pop=null; $('fpop').hidden=true; }
+  else if (navOv()) NAV_OV.forEach(id=>{ const o=$(id); if(o) o.hidden=true; });
+  else if (S.view==='detail'&&S.sel){ const sh=NAV.sheet, tp=NAV.top; S.view='list'; S.sel=null; drawMarkers(); renderPanel(); if(sh) sheetTo(sh); requestAnimationFrame(()=>{ $('pbody').scrollTop=tp||0; }); gcEv({path:'ui/back', title:'뒤로가기로 상세 닫음', event:true}); }
+  syncHash(); }catch(_){} });
+try{ const mo=new MutationObserver(()=>syncHash()); NAV_OV.concat('fpop').forEach(id=>{ const o=document.getElementById(id); if(o) mo.observe(o,{attributes:true, attributeFilter:['hidden']}); }); }catch(e){}
 const cxUrl=id=>location.origin+location.pathname+'#c='+encodeURIComponent(id);
 const shUrl=id=>(/^https:\/\/ipji-lab\.github\.io\/gwangju\//.test(location.origin+location.pathname)&&/^[A-Za-z0-9_-]+$/.test(String(id)))?location.origin+location.pathname.replace(/[^/]*$/,'')+'c/'+id+'/?s=1':cxUrl(id);   // v2.8.0 공유용: 단지별 페이지(c/단지번호/) — 카카오톡·문자 미리보기에 단지 이름·등급이 보임. 열면 이 화면의 그 단지로 넘어옴
 async function copyTxt(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e2){ return false; } } }
@@ -787,6 +807,7 @@ function itemHTML(c){
   </div></li>`;   // v2.3.8 판정 표시가 태그와 겹치던 것: 카드를 div(role=button)로 바꿔 태그와 판정 표시를 한 줄(brow)에 나란히
 }
 async function select(id, opts={}){ { const _c=CX.find(x=>x.id===id); if (_c) await window.__ensureDetail(_c); }
+  if (S.view!=='detail'){ NAV.sheet=sheetState; NAV.top=$('pbody').scrollTop; }   // v3.5.2 뒤로가기로 상세를 닫으면 열기 전 시트 높이·목록 위치로
   const wasFolded=$('bodyG').classList.contains('collapsed');
   if (wasFolded) setSide(true);           // v0.7.5 연구원: 목록을 접은 상태에서 단지를 누르면 목록을 펼쳐 상세를 보여줌
   FAVSHOW=null; if (S.cmp.includes(id)){ const d=favDelta(id); if(d) FAVSHOW={id, t:favTxt(d)}; favBase(id); }

@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.5.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.5.4';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -112,6 +112,7 @@ async function copyTxt(t){ try{ await navigator.clipboard.writeText(t); return t
 const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);   // 한국 날짜(기기 시간대와 무관)
 const GCQ=[];   // 집계 스크립트가 올라오기 전에 생긴 이벤트를 잠시 담아 둠(단지 주소로 바로 들어오면 스크립트보다 단지가 먼저 열림)
 function gcEv(v){ try{ if(!GC_ON) return; if(window.goatcounter && window.goatcounter.count) window.goatcounter.count(v); else GCQ.push(v); }catch(e){} }
+function inFrom(ref){ try{ if(!ref) return null; const u=new URL(ref); if(u.origin!==location.origin||/[?&]s=1(&|$)/.test(u.search)) return null; const m=u.pathname.match(/\/gwangju\/(c|s|dong|rank)\//); return m?m[1]:null; }catch(e){ return null; } }   // v3.5.4 검색용 페이지(단지별 c·학교별 s·동네별 dong·순위 rank)에서 지도로 넘어왔는지 — 공유 주소(?s=1)는 뺌(in/c로 이미 셈). 종류 글자만 보냄
 // ── v2.5.0 관심 단지 변동(기기 안에서만): 별표한 단지를 지난번 본 뒤 등급이 바뀌었거나 새 거래가 신고됐는지 ──
 // 저장 'dn10-seen' = {단지번호: [등급, 본 날(YYYY-MM-DD), 그날 기준 최근 FAV_D일 매매·분양권 건수]}. 서버로 보내지 않음
 // 새 거래 = 같은 구간(본 날의 FAV_D일 전부터)의 지금 건수 − 그때 건수. 계약일이 본 날보다 앞이어도 늦게 신고된 거래를 잡음(신고 기한 30일). 해제로 줄면 0
@@ -2146,6 +2147,7 @@ let rt; addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>{if(!
 // 운영 주소(ipji-lab.github.io)에서만 보냄. 주소 끝에 #toggle-goatcounter 를 붙이면 그 브라우저는 집계에서 빠짐(연구원 본인용). 바닥글에 '방문 오늘 N명 · 누적 N명'(설정 'Allow adding visitor counts' 필요, 응답은 최대 4시간 캐시)
 const GC_CODE='ipji';   // 연구원 가입(11.9) · 설정 'Allow adding visitor counts' 켬 확인
 const GC_ON=!!GC_CODE && location.hostname==='ipji-lab.github.io'; let VC_TXT=null, VC_AT=0;
+{ const k=inFrom(document.referrer); if(k) gcEv({path:'in/p-'+k, title:'검색용 페이지에서 들어옴 · '+k, event:true}); }
 if(GC_ON){ window.goatcounter={path:'/gwangju/', title:'우리동네 입지분석(광주)'};   // 화면 안 이동(?v=, #)은 모두 한 페이지로 셈(대시보드에는 /gwangju 로 보임)
   const sc=document.createElement('script'); sc.async=true; sc.src='https://gc.zgo.at/count.v5.js'; sc.integrity='sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ'; sc.crossOrigin='anonymous';   /* v2.6.0 버전 고정 + 내용 확인값: 파일이 바뀌면 브라우저가 실행하지 않음 */ sc.setAttribute('data-goatcounter',`https://${GC_CODE}.goatcounter.com/count`);
   sc.onload=()=>{ try{ const d=kstDay(); if(window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:'d/'+d, title:'방문 '+d, event:true}); if(START_C) window.goatcounter.count({path:'in/c', title:'단지 주소로 들어옴', event:true}); GCQ.splice(0).forEach(v=>window.goatcounter.count(v)); }catch(e){} };   // v2.4.6 한국 날짜별 방문 이벤트(바닥글 '오늘 N명'용, 하루에 경로 1개). 본인 제외(#toggle-goatcounter)는 count()가 알아서 건너뜀

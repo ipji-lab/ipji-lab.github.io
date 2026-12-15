@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.5.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.5.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -1171,7 +1171,7 @@ function renderDetail(){
       <div class="dmeta daddr"><span>${c.gu} ${c.addr||''}</span></div>${FAVSHOW&&FAVSHOW.id===c.id?`<p class="favn">지난번 본 뒤 ${FAVSHOW.t}</p>`:''}</div>
     <nav class="dtabs" id="dtabs" aria-label="상세 바로가기"><span class="dtt"><button type="button" class="back dbk" data-back aria-label="목록으로">‹</button><span class="dttn">${dn(c)}${g!=null?` · ${g}등급`:''}</span></span><span class="dtb"><button type="button" data-go="dsSum">요약</button><button type="button" data-go="dsArea">점수</button><button type="button" data-go="dsPrice">실거래</button><button type="button" data-go="dsTr">교통</button><button type="button" data-go="dsTown">동네</button></span></nav>
     <section class="hero" id="dsSum">
-      <div class="ghead">${g==null?`<span class="gnum tent">${c.rent&&!S.mine?'임대':'산출 전'}</span>`:`<span class="gnum" style="background:${gCol(g)};color:${gInk(g)}">${g}등급</span>`}<span class="gwhere">${g==null?(c.rent&&!S.mine?`종합 등급 없음 · 입지 ${c.locG??'-'}등급`:'잠정 평가'):(()=>{ if (c.rent&&!S.mine) return `<span class="nw">임대 단지 · 순위 제외</span><span class="gtot">종합점수 ${f1(tot)}점${(!S.locMode&&(c.loc??c.locTent)!=null)?` · 입지점수 ${f1(c.loc??c.locTent)}점`:''}</span>`; const [rk,nn,pp]=rankOf(c); return `<span class="nw">${c.zn==='gj'||!c.zn?'광주':({sw:'목포권',east:'광양만권'})[c.zn]} ${nn.toLocaleString()}곳 중 ${rk.toLocaleString()}위</span>${pp<1?'':` <span class="nw">(상위 ${Math.round(pp)}%)</span>`}<span class="gtot">종합점수 ${f1(tot)}점${(!S.locMode&&(c.loc??c.locTent)!=null)?` · 입지점수 ${f1(c.loc??c.locTent)}점`:''}</span>`; })()}</span></div>
+      <div class="ghead">${g==null?`<span class="gnum tent">${c.rent&&!S.mine?'임대':'산출 전'}</span>`:`<span class="gnum" style="background:${gCol(g)};color:${gInk(g)}">${g}등급</span>`}<span class="gwhere">${g==null?(c.rent&&!S.mine?`종합 등급 없음 · 입지 ${c.locG??'-'}등급`:'잠정 평가'):(()=>{ if (c.rent&&!S.mine) return `<span class="nw">임대 단지 · 순위 제외</span><span class="gtot">종합점수 ${f1(tot)}점${(!S.locMode&&(c.loc??c.locTent)!=null)?` · 입지점수 ${f1(c.loc??c.locTent)}점`:''}</span>`; const [rk,nn,pp]=rankOf(c); return `<span class="nw">${c.zn==='gj'||!c.zn?'광주':({sw:'목포권',east:'광양만권'})[c.zn]} ${nn.toLocaleString()}곳 중 ${rk.toLocaleString()}위</span>${pp<1?'':` <span class="nw">(상위 ${Math.round(pp)}%)</span>`}<span class="gtot">종합점수 ${f1(tot)}점${(!S.locMode&&(c.loc??c.locTent)!=null)?` · 입지점수 ${f1(c.loc??c.locTent)}점`:''}</span>${(()=>{ const D=dongPeers(c), i=D?D.L.indexOf(c):-1; return i>=0?`<button type="button" class="gdg">${xEsc(D.k)} ${D.L.length}곳 중 ${i+1}위(등급 순) ›</button>`:''; })()}`; })()}</span></div>
       ${(()=>{ const w=capWhy(c,g); return w?`<div class="gbase">${w}</div>`:''; })()}
       <div class="ghist" id="xGh" hidden></div>
     </section>
@@ -1207,6 +1207,7 @@ function renderDetail(){
   $('pbody').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>$('back').click());   // v3.1.4 모바일 ‹(단지 이름 줄·고정 제목 줄)
   $('pbody').querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{ const x=CX.find(y=>y.id===b.dataset.alt); if(!x) return; gcEv({path:'alt/'+c.id, title:'비슷한 가격 대안 '+c.n+' → '+x.n, event:true}); select(x.id); });
   $('pbody').querySelectorAll('[data-dg]').forEach(b=>b.onclick=()=>{ const x=CX.find(y=>y.id===b.dataset.dg); if(!x) return; gcEv({path:'dong/'+c.id, title:'동네 순위 '+c.n+' → '+x.n, event:true}); select(x.id); });
+  { const g=$('pbody').querySelector('.gdg'); if(g) g.onclick=()=>{ gcEv({path:'ui/dong-jump', title:'등급 칸에서 동네 순위로', event:true}); const t=document.querySelector('#dtabs [data-go="dsTown"]'); if(t) t.click(); }; }   // v3.5.3 등급 칸의 동네 순위 줄 → 동네 순위 칸으로(방문 집계: 아래쪽 칸은 거의 안 눌림 — '더 높은 등급' 대안은 조회 2,604회 중 15회)
   { const m=$('pbody').querySelector('.dgm'); if(m) m.onclick=()=>{ const s=m.closest('.dgl'), on=!s.classList.contains('full'); s.classList.toggle('full',on); m.setAttribute('aria-expanded',on); m.textContent=on?'접기':s.querySelectorAll('.alt').length+'곳 모두 보기'; if(on) gcEv({path:'ui/dong-all', title:'동네 순위 모두 보기', event:true}); }; }
   dtabsInit();
 }
@@ -1991,7 +1992,7 @@ function openMethod(){
       <li>매수 등 중요한 판단 전에는 실거래가·현장·공식 자료로 직접 확인해 주세요. 이용에 따른 판단과 결과의 책임은 이용자에게 있습니다.</li>
       <li>무료 서비스입니다. 상업적 이용은 삼가 주시고, 인용할 때는 출처(방구석 연구원, 우리동네 입지분석)를 밝혀 주세요.</li>
     </ul></section>
-    <section class="by"><p class="sm">우리동네 입지분석(광주) ${APPV} · 평가일 ${evLbl()} · <a href="changes.html" target="_blank" rel="noopener">변경 기록</a> · <a href="c/">단지 목록</a> · <a href="dong/">동네별 순위</a> · <a href="s/">학교 목록</a> · 만든 사람 <a href="https://blog.naver.com/kwon_austin" target="_blank" rel="noopener">방구석 연구원 블로그</a><span id="vc" class="vc"></span></p><p class="sm vcn">방문 통계: 쿠키나 개인정보 저장 없이 방문 수만 셉니다(GoatCounter). 주소 끝에 #toggle-goatcounter 를 붙여 열면 그 브라우저는 집계에서 빠집니다.</p></section>
+    <section class="by"><p class="sm">우리동네 입지분석(광주) ${APPV} · 평가일 ${evLbl()} · <a href="changes.html" target="_blank" rel="noopener">변경 기록</a> · <a href="rank/">광주 순위</a> · <a href="dong/">동네별 순위</a> · <a href="c/">단지 목록</a> · <a href="s/">학교 목록</a> · 만든 사람 <a href="https://blog.naver.com/kwon_austin" target="_blank" rel="noopener">방구석 연구원 블로그</a><span id="vc" class="vc"></span></p><p class="sm vcn">방문 통계: 쿠키나 개인정보 저장 없이 방문 수만 셉니다(GoatCounter). 주소 끝에 #toggle-goatcounter 를 붙여 열면 그 브라우저는 집계에서 빠집니다.</p></section>
   </div></div>`;
   glueDom(ov); $('mtClose').onclick=()=>ov.hidden=true; ov.onclick=e=>{if(e.target===ov) ov.hidden=true;};
   vcFill();

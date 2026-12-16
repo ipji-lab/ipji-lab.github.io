@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.6.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.6.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -255,9 +255,9 @@ function skChips(c){ const f=(arr,lab)=>{ const ns=[...new Set((arr||[]).map(r=>
   return f(c.ms,'중학교 후보')+f(c.hs,'고등학교 후보'); }
 const GHL={price:'㎡당 실거래가',px:'자리값',px1:'자리값',small:'소단지 조건',old:'연식 조건',unit:'소형 조건',nopx:'매매 없음',rentpx:'임대',unsold2:'미분양',mktup:'시장 평가',mktfl:'시장 땅값',newmkt:'신축 시세',rank:'점수 순위',v:'기준 변경'};   // v3.5.6 newmkt(신축·시세 하한, v3.3.0에서 없앤 규칙) 사유가 빈칸으로 나오던 것
 const evShort=d=>{ const p=String(d||'').split('-'); return p.length===3?`’${p[0].slice(2)}.${+p[1]}.${+p[2]}`:''; };
-// v3.6.1 점수·등급 변화(연구원 ’26.12.16 "점수를 보여주고 그걸 그래프화"): 종합점수 꺾은선(선 색 = 그때 등급) + 등급이 바뀐 곳에 등급 칩. 접힌 줄에는 작은 꺾은선.
+// v3.6.2 점수·등급 변화(연구원 ’26.12.16): 접힌 줄에는 이름만 → 누르면 종합점수 그래프. 그래프는 실거래 그래프와 같은 모양(왼쪽 눈금 · 파란 선 · 말풍선)이고 아래에 등급 띠.
 //   자료 X.gs = {d:[배포일…], k:[s|e|v…], p:{단지:[[상태 번호, 종합점수, 등급], …]}}(값이 달라진 상태만) · 사유는 X.gh[단지] = [[배포일, 이전, 이후, 사유 코드, 평가일], …]
-//   세로축은 10점 눈금 · 20점 폭 이상(작은 변화가 크게 보이지 않게) · 빈 동그라미 = 같은 평가일에 기준만 고친 배포(k = v) · 가로는 날짜 비례(표식끼리 붙으면 최소 간격만큼 벌림)
+//   세로축은 10점 눈금 · 20점 폭 이상(작은 변화가 크게 보이지 않게) · 가로는 날짜 비례(시작 날 ~ 오늘) · 점과 숫자는 등급이 바뀌었거나 1점 이상 움직인 날에만
 const ghMD=d=>{ const p=String(d||'').split('-'); return p.length===3?`${+p[1]}.${+p[2]}`:''; };
 const ghDay=d=>{ const t=Date.parse(String(d||'')+'T00:00:00Z'); return isFinite(t)?t/864e5:null; };
 const ghChip=(g,on)=>`<i class="ghk${on?' on':''}" style="--gc:${gCol(g)};--gi:${gInk(g)}">${+g}</i>`;
@@ -268,51 +268,57 @@ function gsOf(c){ const G=X&&X.gs, P=G&&G.p&&G.p[c.id]; if(!G||!Array.isArray(G.
   for(let i=+P[0][0]; i<G.d.length; i++){ if(j<P.length&&+P[j][0]===i) cur=P[j++]; if(!cur) return null; const sc=+cur[1], g=+cur[2], t=ghDay(G.d[i]); if(!isFinite(sc)||!(g>=1&&g<=9)||t==null) return null; pts.push({d:G.d[i], t, v:!!(G.k&&G.k[i]==='v'), s:sc, g}); }
   if(j!==P.length||pts.length<2) return null;
   const last=pts[pts.length-1], tot=+(c.final?c.total:c.tent); if(last.g!==c.grade||!(Math.abs(last.s-tot)<0.051)) return null;   // 등급 자료와 어긋나면 그리지 않음
-  for(let k=0;k<pts.length;k++){ const p=pts[k], q=pts[k-1]; if(q&&p.t<q.t) return null; p.g0=q?q.g:null; p.gc=!!q&&q.g!==p.g; p.ds=q?Math.round((p.s-q.s)*10)/10:0; p.mk=!!q&&(p.gc||Math.abs(p.ds)>=1); }   // 표식·목록은 등급이 바뀌었거나 점수가 1점 이상 움직인 날만(선은 모든 계산 시점을 지남)
+  for(let k=0;k<pts.length;k++){ const p=pts[k], q=pts[k-1]; if(q&&p.t<q.t) return null; p.g0=q?q.g:null; p.gc=!!q&&q.g!==p.g; p.ds=q?Math.round((p.s-q.s)*10)/10:0; p.mk=!!q&&(p.gc||Math.abs(p.ds)>=1); }   // 점·숫자·목록은 등급이 바뀌었거나 점수가 1점 이상 움직인 날만(선은 모든 계산 시점을 지남)
   return pts; }
 const gsDom=pts=>{ const a=pts.map(p=>p.s), mn=Math.min(...a), mx=Math.max(...a); let lo=Math.max(0,Math.floor((mn-4)/10)*10), hi=lo+20; while(mx+3>hi) hi+=10; return [lo,hi]; };
-function gsLine(P, xEnd){ let o=''; for(let k=0;k<P.length;k++){ const a=P[k], b=P[k+1]||[xEnd,a[1]]; o+=`<line x1="${gsNum(a[0])}" y1="${gsNum(a[1])}" x2="${gsNum(b[0])}" y2="${gsNum(b[1])}" stroke="${gCol(a[2])}" class="gsl"/>`; } return o; }
-function gsSpark(pts, w){ const [lo,hi]=gsDom(pts), H=26, last=pts[pts.length-1], t0=pts[0].t, t1=Math.max(Date.now()/864e5,last.t+1), x=t=>3+(t-t0)/(t1-t0)*(w-10), y=v=>4+(hi-v)/(hi-lo)*(H-8);
-  return `<svg class="gss" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" aria-hidden="true">${gsLine(pts.map(p=>[x(p.t),y(p.s),p.g]), w-7)}<circle cx="${w-7}" cy="${gsNum(y(last.s))}" r="3.5" fill="${gCol(last.g)}" stroke="var(--surface)" stroke-width="1.5"/></svg>`; }
 function gsModel(c, W){ const pts=gsOf(c); if(!pts) return null;
-  W=Math.max(260,Math.min(560,Math.round(W||320))); const n=pts.length, last=pts[n-1], [lo,hi]=gsDom(pts), XL=32, XR=W-44, YT=28, PH=76, YB=YT+PH, H=YB+26, Y=v=>YT+(hi-v)/(hi-lo)*PH;
-  const t0=pts[0].t, t1=Math.max(Date.now()/864e5,last.t+1), g0=p=>p.gc?20:(p.mk?9:0), sc=Math.min(1,(XR-XL)/pts.reduce((a,p)=>a+g0(p),9)), gap=p=>g0(p)*sc;
-  const xs=[XL]; for(let k=1;k<n;k++) xs.push(Math.max(XL+(pts[k].t-t0)/(t1-t0)*(XR-XL), xs[k-1]+gap(pts[k])));
-  for(let k=n-1,lim=XR-9*sc;k>=1;k--){ xs[k]=Math.min(xs[k],lim); lim=xs[k]-gap(pts[k]); }   // 오른쪽 끝(지금)을 넘지 않게 뒤에서부터 당김
-  return {pts, xs, W, H, XL, XR, YT, YB, lo, hi, Y}; }
-function gsSvg(m){ const {pts,xs,W,H,XL,XR,YT,YB,lo,hi,Y}=m, n=pts.length, last=pts[n-1], f=gsNum;
-  let grid='', dots='', chips='', top=YT-9;
-  for(let v=lo; v<=hi; v+=10) grid+=`<line x1="${XL}" x2="${XR}" y1="${f(Y(v))}" y2="${f(Y(v))}" class="ghg"/><text x="20" y="${f(Y(v)+3.7)}" text-anchor="end" class="gsy">${v}</text>`;
-  pts.forEach((p,k)=>{ const x=f(xs[k]), y=f(Y(p.s)), col=gCol(p.g);
-    if(!k) dots+=`<circle cx="${x}" cy="${y}" r="3" fill="${col}" stroke="var(--surface)" stroke-width="1.5"/>`;
-    else if(p.mk) dots+=p.v?`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--surface)" stroke="${col}" stroke-width="2"/>`:`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
-    if(!k||p.gc){ let cy=Y(p.s)+((k&&p.ds<0)?18:-18); if(cy-8<1) cy=Y(p.s)+18; top=Math.min(top,cy-8); chips+=`<rect x="${f(xs[k]-9)}" y="${f(cy-8)}" width="18" height="16" rx="5" fill="${col}"/><text x="${x}" y="${f(cy+4)}" text-anchor="middle" class="gsn" fill="${gInk(p.g)}">${p.g}</text>`; } });
-  dots+=`<circle cx="${XR}" cy="${f(Y(last.s))}" r="9" fill="${gCol(last.g)}" fill-opacity=".2"/><circle cx="${XR}" cy="${f(Y(last.s))}" r="5" fill="${gCol(last.g)}" stroke="var(--surface)" stroke-width="2"/><text x="${XR+12}" y="${f(Y(last.s)+4.5)}" class="gsv">${f(last.s)}</text>`;
-  // 날짜(표식 바로 아래 가운데): 시작 날과 마지막으로 바뀐 날은 늘 보이고, 그 사이는 글자가 닿지 않을 때만
-  const HW=15, GAP=4, mk=(x,t)=>({x,t,l:x-HW,r:x+HW}), hit=(a,b)=>a.l<b.r+GAP&&b.l<a.r+GAP, T=[], M=[]; pts.forEach((p,k)=>{ if(k&&p.mk) M.push(k); });
-  if(M.length){ const k=M[M.length-1]; T.push(mk(xs[k],ghMD(pts[k].d))); }
-  { const o=mk(XL,ghMD(pts[0].d)); if(!T.some(q=>hit(q,o))) T.push(o); }
-  M.slice(0,-1).forEach(k=>{ const o=mk(xs[k],ghMD(pts[k].d)); if(!T.some(q=>hit(q,o))) T.push(o); });
-  const lab=`<g class="gsd">${T.map(o=>`<text x="${f(o.x)}" y="${H-7}" text-anchor="middle" class="ghd">${o.t}</text>`).join('')}</g>`;
-  const ro=`<g class="gsr"><line class="gsx" y1="${YT-8}" y2="${YB}"/><circle class="gsf" r="5.5"/><text class="gst" y="${H-7}" text-anchor="middle"></text></g><rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  W=Math.max(260,Math.min(640,Math.round(W||320))); const last=pts[pts.length-1], [lo,hi]=gsDom(pts);
+  const mL=34, mR=16, mT=48, PH=Math.round(Math.max(110,Math.min(150,W*0.38))), yB=mT+PH, vT=yB+12, vBot=vT+22, H=vBot+26, XR=W-mR;
+  const t0=pts[0].t, t1=Math.max(Math.floor((Date.now()+324e5)/864e5), last.t+1), x=t=>mL+(t-t0)/(t1-t0)*(XR-mL), y=v=>yB-(v-lo)/(hi-lo)*PH;
+  return {pts, W, H, mL, XR, mT, yB, vT, vBot, lo, hi, t0, t1, x, y}; }
+function gsTicks(t0, t1){   // 가로 눈금: 넉 달까지는 날짜(7일의 배수 간격), 그 뒤로는 달
+  const o=[], span=t1-t0;
+  if(span<=120){ const st=7*Math.max(1,Math.ceil(span/35)); for(let t=t0;t<=t1;t+=st) o.push([t, ghMD(new Date(t*864e5).toISOString().slice(0,10))]); return o; }
+  const a=new Date(t0*864e5), L=[]; let yy=a.getUTCFullYear(), mm=a.getUTCMonth()+1;
+  for(let q=0;q<600;q++){ if(mm>11){ mm=0; yy++; } const t=Date.UTC(yy,mm,1)/864e5; if(t>t1) break; L.push([t, `’${String(yy).slice(2)}.${mm+1}`]); mm++; }
+  const st=Math.max(1,Math.ceil(L.length/5)); L.forEach((q,i)=>{ if(i%st===0) o.push(q); }); return o; }
+function gsSvg(m){ const {pts,W,H,mL,XR,mT,yB,vT,vBot,lo,hi,t0,t1,x,y}=m, n=pts.length, last=pts[n-1], f=gsNum;
+  let o='';
+  for(let v=lo; v<=hi; v+=10) o+=`<line x1="${mL}" x2="${XR}" y1="${f(y(v))}" y2="${f(y(v))}" class="gsg"/><text x="${mL-8}" y="${f(y(v)+4.2)}" text-anchor="end" class="gsy">${v}</text>`;
+  o+=`<line x1="${mL}" x2="${XR}" y1="${vBot}" y2="${vBot}" class="gsg"/>`;
+  gsTicks(t0,t1).forEach(([t,lb])=>{ const tx=x(t); if(tx>XR+0.5) return; o+=`<line x1="${f(tx)}" x2="${f(tx)}" y1="${vBot}" y2="${vBot+4}" class="gsg"/><text x="${f(tx)}" y="${vBot+18}" text-anchor="middle" class="gsy gsxt">${lb}</text>`; });
+  // 등급 띠(실거래 그래프의 거래량 자리): 그 기간의 등급
+  o+=`<text x="${mL-8}" y="${vT+15}" text-anchor="end" class="gsvl">등급</text>`;
+  for(let a=0,k=1;k<=n;k++){ if(k<n&&!pts[k].gc) continue; const xa=x(pts[a].t), w=(k===n?XR:x(pts[k].t)-2)-xa, g=pts[a].g;
+    if(w>=3) o+=`<rect class="gsb" x="${f(xa)}" y="${vT}" width="${f(w)}" height="22" rx="5" fill="${gCol(g)}"/>`+(w>=14?`<text x="${f(xa+w/2)}" y="${vT+15.5}" text-anchor="middle" class="gsn" fill="${gInk(g)}">${w>=46?g+'등급':g}</text>`:''); a=k; }
+  o+=`<path class="gsl" d="M${pts.map(p=>`${f(x(p.t))},${f(y(p.s))}`).join('L')}L${f(XR)},${f(y(last.s))}"/>`;
+  pts.forEach((p,k)=>{ if(!k||p.mk) o+=`<circle class="gsp" cx="${f(x(p.t))}" cy="${f(y(p.s))}" r="${k?4:3}"/>`; });
+  o+=`<circle class="gsp" cx="${f(XR)}" cy="${f(y(last.s))}" r="4"/>`;
+  // 숫자: 시작점과 점수가 1점 이상 움직인 날(같은 날 두 번이면 뒤의 것). 오른 날은 점 위, 내린 날은 점 아래. 글자끼리 닿으면 반대쪽, 그래도 닿으면 뺌. 기준만 고친 날은 '기준 변경'을 함께
+  const B=[], put=(cx,base,w,up,dn)=>{ const b={x0:cx-w/2,x1:cx+w/2,y0:base-up,y1:base+dn}; if(b.y0<mT-8||b.y1>yB+2||B.some(q=>b.x0<q.x1+3&&q.x0<b.x1+3&&b.y0<q.y1+1&&q.y0<b.y1+1)) return false; B.push(b); return true; };   // 글자 상자(밑줄 기준 위·아래 높이)가 서로 닿지 않을 때만 놓음
+  const M=[]; pts.forEach((p,k)=>{ if(k&&Math.abs(p.ds)>=1&&!pts.slice(k+1).some(q=>Math.abs(q.ds)>=1&&q.t===p.t)) M.push(k); });   // 등급만 바뀐 날(점수 그대로)은 숫자를 다시 적지 않음 — 등급 띠가 보여 줌
+  [0,...M.reverse()].forEach(k=>{ const p=pts[k], tx=f(p.s), w=tx.length*7.2+2, cx=Math.max(mL+w/2+2,Math.min(XR-w/2-5,x(p.t))), py=y(p.s), up=k?p.ds>=0:!((pts.find(q=>q.s!==p.s)||p).s>p.s);   // 시작점 숫자: 처음 움직임이 오르면 점 아래(오르는 선을 피함)
+    for(const u of [up,!up]){ const base=u?py-9:py+20; if(!put(cx,base,w,12.5,3.5)) continue; o+=`<text x="${f(cx)}" y="${f(base)}" text-anchor="middle" class="gsv">${tx}</text>`;
+      if(k&&p.v){ const tc=Math.max(mL+26,Math.min(XR-30,x(p.t))), tb=u?base-17:base+17; if(put(tc,tb,52,11.5,3.5)) o+=`<text x="${f(tc)}" y="${f(tb)}" text-anchor="middle" class="gstg">${GHL.v}</text>`; } break; } });
+  o+=`<line class="gsx" x1="${f(XR)}" x2="${f(XR)}" y1="${mT-4}" y2="${vBot}"/><circle class="gsf" r="6" cx="${f(XR)}" cy="${f(y(last.s))}"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
   const say=pts.filter((p,k)=>!k||p.mk).map(p=>`${ghMD(p.d)} ${f(p.s)}점 ${p.g}등급`).join(' → ');
-  const up=Math.max(0,Math.floor(top-3));   // 위쪽 빈 곳(등급 칩 자리)을 쓰지 않으면 그만큼 올림
-  return `<svg viewBox="0 ${up} ${W} ${H-up}" role="img" aria-label="${xEsc('점수·등급 변화: '+say)}">${grid}${gsLine(pts.map((p,k)=>[xs[k],Y(p.s),p.g]), XR)}${dots}${chips}${lab}${ro}</svg>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${xEsc('점수·등급 변화: '+say)}">${o}</svg>`; }
 function gsRows(c, pts){ const E=ghOf(c)||[], R=[];   // 표식이 있는 날(등급이 바뀌었거나 점수가 1점 이상 움직인 날), 최근 6건
   pts.forEach((p,k)=>{ if(!k||!p.mk) return;
     const ev=p.gc?E.find(r=>r[0]===p.d&&+r[1]===p.g0&&+r[2]===p.g):null, why=(ev&&GHL[ev[3]])||(p.v?GHL.v:'다시 계산');
     R.push(`<li><span class="gd num">${xEsc(gsRowD(p.d))}</span><span class="gv"><b class="num">${gsNum(p.s)}</b>점${p.ds?`<i class="num">${p.ds>0?'+':'−'}${gsNum(Math.abs(p.ds))}</i>`:''}</span>${p.gc?`<span class="gg" role="img" aria-label="${p.g0}등급에서 ${p.g}등급">${ghChip(p.g0)}<i class="gha"></i>${ghChip(p.g,1)}</span>`:''}<span class="gw">${why}</span></li>`); });
   return R.reverse().slice(0,6).join(''); }
 function ghHTML(c, W){ const m=gsModel(c, W); ghHTML.m=m; if(!m) return '';
-  const rows=gsRows(c, m.pts), leg=m.pts.some((p,k)=>k&&p.mk&&p.v);
-  return `<button type="button" class="ghb" aria-expanded="false" aria-controls="ghP"><b>점수·등급 변화</b>${gsSpark(m.pts, Math.max(64,Math.min(200,m.W-150)))}<i class="ghc" aria-hidden="true"></i></button><div class="ghp" id="ghP" hidden>${gsSvg(m)}${leg?'<p class="gsk"><i></i>기준 변경</p>':''}${rows?`<ol class="ghl">${rows}</ol>`:''}</div>`; }
-function gsBind(root, m){ const svg=root.querySelector('.ghp svg'); if(!svg||!m) return;   // 그래프를 누르거나 훑으면 그 날의 점수·등급을 날짜 줄에 보여 줌
-  const {pts,xs,W,XR,Y}=m, n=pts.length, ln=svg.querySelector('.gsx'), fc=svg.querySelector('.gsf'), tx=svg.querySelector('.gst');
-  const show=e=>{ const r=svg.getBoundingClientRect(); if(!r.width) return; const x=(e.clientX-r.left)*W/r.width; let k=0, best=1e9; for(let i=0;i<n;i++){ const d=Math.abs(xs[i]-x); if(d<best){ best=d; k=i; } }
-    const end=Math.abs(XR-x)<best, p=end?pts[n-1]:pts[k], px=end?XR:xs[k];
-    ln.setAttribute('x1',gsNum(px)); ln.setAttribute('x2',gsNum(px)); fc.setAttribute('cx',gsNum(px)); fc.setAttribute('cy',gsNum(Y(p.s))); fc.setAttribute('fill',gCol(p.g));
-    tx.textContent=`${end?'지금':ghMD(p.d)} · ${gsNum(p.s)}점 · ${p.g}등급`; tx.setAttribute('x',gsNum(Math.max(64,Math.min(W-64,px)))); svg.classList.add('on'); };
-  svg.addEventListener('pointerdown',show); svg.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||e.pressure>0) show(e); }); svg.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') svg.classList.remove('on'); }); }
+  const rows=gsRows(c, m.pts);
+  return `<button type="button" class="ghb" aria-expanded="false" aria-controls="ghP"><b>점수·등급 변화</b><i class="ghc" aria-hidden="true"></i></button><div class="ghp" id="ghP" hidden><div class="hxc gsc">${gsSvg(m)}<div class="hxbub"></div></div>${rows?`<ol class="ghl">${rows}</ol>`:''}</div>`; }
+function gsBind(root, m){ const wrap=root.querySelector('.gsc'), svg=wrap&&wrap.querySelector('svg'); if(!svg||!m) return;   // 말풍선: 기본은 지금, 그래프를 누르거나 훑으면 그 계산 시점의 점수·등급
+  const {pts,W,XR,x,y}=m, last=pts[pts.length-1], bub=wrap.querySelector('.hxbub'), ln=svg.querySelector('.gsx'), fc=svg.querySelector('.gsf');
+  const Q=pts.map(p=>({x:x(p.t), p, lb:ghMD(p.d)})).concat([{x:XR, p:last, lb:'지금'}]);
+  const at=q=>{ ln.setAttribute('x1',gsNum(q.x)); ln.setAttribute('x2',gsNum(q.x)); fc.setAttribute('cx',gsNum(q.x)); fc.setAttribute('cy',gsNum(y(q.p.s)));
+    bub.innerHTML=`${q.lb} ${gsNum(q.p.s)}점 <small>· ${q.p.g}등급</small>`; const r=svg.getBoundingClientRect(), er=wrap.getBoundingClientRect(); if(!r.width) return; const cx=r.left-er.left+q.x*r.width/W, bw=bub.offsetWidth/2; bub.style.left=Math.max(bw,Math.min(er.width-bw,cx))+'px'; };
+  const show=e=>{ const r=svg.getBoundingClientRect(); if(!r.width) return; const px=(e.clientX-r.left)*W/r.width; let b=Q[0]; Q.forEach(q=>{ if(Math.abs(q.x-px)<=Math.abs(b.x-px)) b=q; }); at(b); };
+  m.sync=()=>at(Q[Q.length-1]); m.sync();
+  svg.addEventListener('pointerdown',show); svg.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||e.pressure>0) show(e); }); svg.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') m.sync(); }); }
 // 소음 거리(대표점 − 50m 어림값): 50m 미만은 '50m 안', 그 밖은 10m 단위(’26.11.22 '지상 철도 약 2m' 같은 거짓 정밀 표시)
 const mTx=t=>String(t==null?'':t).replace(/(도로|철도) 약 (\d+)m/g,(s,a,d)=>{ d=+d; return d<50?`${a} 50m 안`:`${a} 약 ${Math.round(d/10)*10}m`; });
 // v2.8.0 같은 예산 다른 선택지(연구원 ’26.11.22): 같은 구·84㎡ 환산가 ±10% 안에서 등급이 더 높은 단지. 블로그 기준(400세대 이상·84㎡형)을 갖추고 최근 1년 매매 3건 이상(가격을 믿을 만한 곳)만. 등급 높은 순 → 가격 가까운 순 3곳
@@ -348,7 +354,7 @@ function xSrc(){ if(!X) return []; const o=[]; const ym=y=>`’${String(y).slice
   return o; }
 function xFill(c){   // 단지 상세의 부가 자료 자리 채우기(자료를 아직 못 받았으면 받은 뒤에)
   if(!X){ xLoad().then(x=>{ if(x && S.view==='detail' && S.sel===c.id) xFill(c); }); return; }
-  const g=document.getElementById('xGh'); if(g){ g.hidden=false; const h=ghHTML(c, g.clientWidth); g.innerHTML=h; g.hidden=!h; const b=g.querySelector('.ghb'), p=g.querySelector('.ghp'); if(b&&p){ gsBind(g, ghHTML.m); b.onclick=()=>{ const o=p.hidden; p.hidden=!o; b.setAttribute('aria-expanded',o?'true':'false'); if(o) gcEv({path:'ui/gh-open', title:'점수·등급 변화 펼침', event:true}); }; } }
+  const g=document.getElementById('xGh'); if(g){ g.hidden=false; const h=ghHTML(c, g.clientWidth); g.innerHTML=h; g.hidden=!h; const b=g.querySelector('.ghb'), p=g.querySelector('.ghp'); if(b&&p){ gsBind(g, ghHTML.m); b.onclick=()=>{ const o=p.hidden; p.hidden=!o; b.setAttribute('aria-expanded',o?'true':'false'); if(o){ if(ghHTML.m&&ghHTML.m.sync) ghHTML.m.sync(); gcEv({path:'ui/gh-open', title:'점수·등급 변화 펼침', event:true}); } }; } }
   const m=mgOf(c), f=document.getElementById('xMgF'); if(f && m){ f.innerHTML=`<span class="fl">관리비 · ${m.A}㎡</span><b class="fv num">월 ${m.man.toFixed(1)}만원</b>${m.med?`<span class="fs">광주 중위 ${m.med.toFixed(1)}만</span>`:''}`; f.classList.add('mg'); }   // v3.1.4 관리비 기간(모든 단지 같음)은 자료 출처에만
   document.querySelectorAll('[data-schg]').forEach(b=>{ const n=b.querySelector('.fv')&&b.querySelector('.fv').textContent; if(!b.dataset.schg && n && X.sch && X.sch[n]){ b.dataset.schg=n; b.disabled=false; const fs=b.querySelector('.fs'); if(fs) fs.textContent+=' ›'; } });   // 자료가 늦게 오면 그때 누를 수 있게
   // v2.9.6 연구원(’26.11.22): 요약 아래 '중학교 후보·고등학교 후보' 칩은 뺌(학교 정보는 지도·검색·초등학교 줄에서 엶)
@@ -2040,7 +2046,7 @@ function openMethod(){
     <section class="mb"><h3><span>3</span>등급은 이렇게 정합니다</h3>${gradeBar()}<p class="sm"><b>자리값</b>은 ㎡당 실거래가에서 연식·세대수·주차 같은 건물 몫을 뺀, 시장이 그 자리에 매기는 값입니다. 점수가 높아도 시장이 인정하지 않으면 등급이 내려가고, 시장이 확실히 높게 쳐주면 한 단계 올라갑니다.</p>${ctab}</section>
     <section class="mb"><h3><span>4</span>보정 감점</h3><p class="sm">시장에서 할인되는 단지 특성입니다. 항목마다 상한이 있고 합계에는 상한이 없습니다. 단지 점수 100점 기준입니다.</p>${ptab}</section>
     <section class="mb"><h3><span>5</span>기준의 근거</h3><p class="sm"><b>[공식]</b> 법령·공식 통계 · <b>[연구]</b> 논문 · <b>[자료]</b> 광주 자료 분석 · <b>[판단]</b> 근거를 찾지 못해 정한 값</p><details class="mi"><summary>근거 목록 펼치기</summary>${basisL}</details></section>
-    <section class="mb"><h3><span>6</span>계산식 · 결측 처리 · 자료 출처</h3><details class="mi"><summary>계산식</summary><p class="sm">${M.formula}</p><p class="sm"><b>보정</b> ${M.mRule}</p><p class="sm"><b>등급 조건</b> ${M.capRule}</p></details><details class="mi"><summary>결측 처리 · 측정 한계</summary><p class="sm">${M.missRule}</p><p class="sm"><b>점수 밖 참고 정보</b> 실거래가, 고평가·저평가, 전세가율, 도시철도 2호선 예정역은 점수에 넣지 않습니다.</p><ul class="sm">${M.caveats.map(x=>`<li>${x}</li>`).join('')}</ul><p class="sm"><b>쓰지 않는 자료</b></p><ul class="sm">${M.notUsed.map(x=>`<li>${x}</li>`).join('')}</ul></details>${X?`<details class="mi"><summary>관리비 · 전고점 · 초등학교로 찾기 · 점수·등급 변화</summary>${X.mg?`<p class="sm"><b>관리비</b> 공용관리비·개별사용료(난방·전기·수도 등)·장기수선충당금을 더한 고지서 총액을 단지 전용면적 합으로 나눠 전용 84㎡로 환산한 값입니다. 84㎡형이 없는 단지는 세대가 가장 많은 면적으로 환산하고, 중위도 같은 면적으로 맞춥니다. 다 공개된 최근 12개월 평균이며(모이는 중에는 모인 달 평균, 기간을 함께 표시), 관리비 공개 대상이 아니거나 입주 1년이 안 된 단지는 비웁니다.</p>`:''}<p class="sm"><b>전고점</b> 같은 평형대 매매 실거래를 석 달씩 묶은 중위가 중 가장 높은 값입니다. 석 달 거래가 3건이 안 되는 시기는 이어진 거래 3건(12개월 안)의 중위로 봅니다. 고층 신고가나 저층 급매 1건으로 비율이 튀지 않게 한 것이라 최고 거래(1건)보다 낮을 수 있습니다. 견주는 값은 최근 3개월 중위(거래가 적으면 6개월)이고, 최근 6개월 거래가 2건 미만이면 계산하지 않습니다. 해제·직거래는 빼고, 등급·점수에는 넣지 않습니다.</p><p class="sm"><b>초등학교로 찾기</b> 통학구역으로 배정되는 초등학교만 찾습니다. 중학교는 다니는 초등학교의 학교군 안에서, 고등학교는 출신 중학교 기준 배정 가능 고교 안에서 추첨하므로 넣지 않습니다.</p><p class="sm"><b>점수·등급 변화</b> 지금 평가 기준을 쓰기 시작한 ${X.ghb?evShort(X.ghb)+' ':''}뒤로 서비스에 나온 종합점수와 등급입니다. 날짜는 서비스에 반영된 날이고, 빈 동그라미는 자료는 그대로 두고 기준만 고친 날입니다.</p></details>`:''}<details class="mi"><summary>자료 출처</summary><ul class="sm">${M.sources.concat(xSrc()).map(x=>`<li>${x}</li>`).join('')}</ul></details></section>
+    <section class="mb"><h3><span>6</span>계산식 · 결측 처리 · 자료 출처</h3><details class="mi"><summary>계산식</summary><p class="sm">${M.formula}</p><p class="sm"><b>보정</b> ${M.mRule}</p><p class="sm"><b>등급 조건</b> ${M.capRule}</p></details><details class="mi"><summary>결측 처리 · 측정 한계</summary><p class="sm">${M.missRule}</p><p class="sm"><b>점수 밖 참고 정보</b> 실거래가, 고평가·저평가, 전세가율, 도시철도 2호선 예정역은 점수에 넣지 않습니다.</p><ul class="sm">${M.caveats.map(x=>`<li>${x}</li>`).join('')}</ul><p class="sm"><b>쓰지 않는 자료</b></p><ul class="sm">${M.notUsed.map(x=>`<li>${x}</li>`).join('')}</ul></details>${X?`<details class="mi"><summary>관리비 · 전고점 · 초등학교로 찾기 · 점수·등급 변화</summary>${X.mg?`<p class="sm"><b>관리비</b> 공용관리비·개별사용료(난방·전기·수도 등)·장기수선충당금을 더한 고지서 총액을 단지 전용면적 합으로 나눠 전용 84㎡로 환산한 값입니다. 84㎡형이 없는 단지는 세대가 가장 많은 면적으로 환산하고, 중위도 같은 면적으로 맞춥니다. 다 공개된 최근 12개월 평균이며(모이는 중에는 모인 달 평균, 기간을 함께 표시), 관리비 공개 대상이 아니거나 입주 1년이 안 된 단지는 비웁니다.</p>`:''}<p class="sm"><b>전고점</b> 같은 평형대 매매 실거래를 석 달씩 묶은 중위가 중 가장 높은 값입니다. 석 달 거래가 3건이 안 되는 시기는 이어진 거래 3건(12개월 안)의 중위로 봅니다. 고층 신고가나 저층 급매 1건으로 비율이 튀지 않게 한 것이라 최고 거래(1건)보다 낮을 수 있습니다. 견주는 값은 최근 3개월 중위(거래가 적으면 6개월)이고, 최근 6개월 거래가 2건 미만이면 계산하지 않습니다. 해제·직거래는 빼고, 등급·점수에는 넣지 않습니다.</p><p class="sm"><b>초등학교로 찾기</b> 통학구역으로 배정되는 초등학교만 찾습니다. 중학교는 다니는 초등학교의 학교군 안에서, 고등학교는 출신 중학교 기준 배정 가능 고교 안에서 추첨하므로 넣지 않습니다.</p><p class="sm"><b>점수·등급 변화</b> 지금 평가 기준을 쓰기 시작한 ${X.ghb?evShort(X.ghb)+' ':''}뒤로 서비스에 나온 종합점수와 등급입니다. 날짜는 서비스에 반영된 날이고, '기준 변경'은 자료는 그대로 두고 기준만 고친 날입니다.</p></details>`:''}<details class="mi"><summary>자료 출처</summary><ul class="sm">${M.sources.concat(xSrc()).map(x=>`<li>${x}</li>`).join('')}</ul></details></section>
     <section class="warn"><h3>주의사항</h3><ul>
       <li>공공데이터를 정해진 규칙으로 가공한 참고 정보입니다. 특정 단지의 매수·매도 권유나 투자 자문이 아닙니다.</li>
       <li><b>일러두기</b> 면적은 전용면적(㎡)이 기준입니다. 괄호 안 'OO평형'은 흔히 부르는 공급면적 기준 평형을 참고로 적은 것으로, 전용면적 × 0.4로 어림해 단지의 실제 평형과 1~2평 다를 수 있습니다.</li>

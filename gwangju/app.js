@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.6.5';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.6.6';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -483,7 +483,7 @@ const HINT = {   // v1.1.3 연구원: 태그를 누르면 뜻을 보여 줌(엔�
   park2:['주차 여유','세대당 주차가 1.5대 이상인 단지입니다.','K-apt 주차대수 ÷ 세대수 기준입니다.'],
   liq:['거래 활발','거래 활발도 점수가 10점 만점에 8점 이상인 단지입니다. 최근 2년 매매가 광주 평균보다 많아 사고팔기 쉬운 편입니다.','국토교통부 실거래가 기준입니다.'],
   rent:['임대','분양형태가 임대인 단지입니다. 매매 대상이 아니라 거래 활발도는 0점이고, 4점을 감점하며 등급은 최고 4등급입니다.','K-apt 분양형태 기준입니다.'],
-  mixr:['임대 혼합','분양 세대와 임대 세대가 함께 있는 단지입니다.','K-apt 분양형태(혼합) 기준입니다.'],
+  mixr:['임대 혼합','분양 세대와 임대 세대가 함께 있는 단지입니다.','K-apt 분양형태(혼합) 또는 공식 자료(광주시 아파트 현황·LH·공무원연금공단)로 임대 세대가 확인된 단지입니다.'],
   agekid:['어린이 많은 동네','이 단지가 속한 법정동의 0~9세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
   ageteen:['10대 많은 동네','이 단지가 속한 법정동의 10~19세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
   ageyoung:['청년 많은 동네','이 단지가 속한 법정동의 20~39세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
@@ -1978,7 +1978,7 @@ function openMethod(){
     ['입주예정(예상 등급)','준공 단지와 같은 식 · 입지는 반경 2km 기존 단지로 추정 · 상품성은 모집공고문(없는 항목은 같은 규모 신축 중앙값)','최고 3등급 · 등급표·순위에서 뺌']];
   const ctab=`<table class="calc ct3"><thead><tr><th>조건</th><th>기준</th><th>결과</th></tr></thead><tbody>${cond.map(r=>`<tr><td class="ck"><b>${r[0]}</b></td><td class="cv">${r[1]}</td><td class="cr">${r[2]}</td></tr>`).join('')}</tbody></table>`;   // v1.7.4 휴대폰에서는 표 대신 조건 → 기준 → 결과를 위아래로(좁은 칸에서 3~4줄로 꺾이던 것)
   const pen=[['복도 유형','복도식 · 혼합식(복도식 동의 세대 비중만큼, 건축물대장 기준. 못 가리면 임대 세대 비중)','2 · 2 × 비중'],['나홀로아파트','동 1개 단지(세대수는 상품성에서 이미 반영)','1~2(2 × (1 − 세대÷600))'],['평형 구성','전 세대 84㎡ 미만 · 59㎡ 미만','1 · 2'],['소음','큰 도로 200m · 지상 철도 100m · 공항 3km 안','최대 2'],['악취','산업단지 · 축사 · 퇴비 사업장','최대 2'],['청소년 유해업소','단지 경계 200m 안 유흥·숙박·노래방·PC방 등','최대 3'],['기피시설','1km 안 하수·소각·매립·교정·장사시설, 차량기지·발전소·변전소','최대 3'],['노후 빌라·원룸촌','단지 둘레의 노후 다세대·다가구 비율','최대 2'],['임대','전체 임대 · 임대 혼합(임대 세대 비율, 확인된 단지만)','4 · 2 × 비율'],['미분양','광주시 미분양 현황의 미분양 세대 비율','15 × 비율, 최대 3']];
-  if(/승강기 1점/.test(M.mRule||'')) pen.splice(1,0,['승강기','1대당 50세대 이상인 동의 세대 비중만큼(건축물대장 동별, 복도식 제외)','1 × 비중']);   // v3.6.4 그 규칙이 계산에 들어간 판에서만 보임
+  if(/승강기 1점/.test(M.mRule||'')) pen.splice(1,0,['승강기','1대당 50세대 이상인 동의 세대 비중만큼(건축물대장 동별, 복도식 감점 동 제외)','1 × 비중']);   // v3.6.4 그 규칙이 계산에 들어간 판에서만 보임
   const ptab=`<table class="calc ct3 pen"><thead><tr><th>항목</th><th>기준</th><th>감점</th></tr></thead><tbody>${pen.map(r=>`<tr><td class="ck"><b>${r[0]}</b></td><td class="cv">${r[1]}</td><td class="n cr">${r[2]}</td></tr>`).join('')}</tbody></table>`;
   const itemsT2 = ord.map(a=>`<details class="mi"><summary><b>${AN[a]}</b> <span class="ver">${pc(a)}%</span> <span class="sm">${AD[a]}</span></summary><table class="calc it3"><tbody>${Object.keys(IN[a]).map(k=>`<tr><td><b>${(a==='S'&&SNAME[k])?(({S6:'영유아',S1t:'초등',S1c:'초등',S2:'초등',S3:'중학교',S4:'중학교',S8:'중학교',S7t:'고등학교',S7a:'고등학교',S5a:'학원',S5b:'학원'})[k]+' · '+SNAME[k]):NAMES[k]}</b></td><td class="n">${(M.itemW[k]*100).toFixed(1)}%</td><td>${RULE[k]}${(M.basis&&M.basis.item[k])?`<span class="sm sb">근거: ${M.basis.item[k]}</span>`:''}</td></tr>`).join('')}</tbody></table>${(M.basis&&M.basis.area[a])?`<p class="sm">영역 근거: ${M.basis.area[a]}</p>`:''}</details>`).join('');
   const basisL = M.basis?`<ul class="sm">${Object.entries({grade:'등급 비율',price:'실거래가 조건',unsold:'미분양',small:'소단지',unit:'전 세대 59㎡ 미만',old:'구축',walk:'도보 시간',harm:'청소년 유해업소',noise:'소음',nimby:'기피시설',villa:'노후 빌라·원룸촌',rent:'임대 단지',weight:'영역 비중',penalty:'보정 합계'}).filter(([k])=>M.basis.rule[k]).map(([k,n])=>`<li><b>${n}</b>: ${M.basis.rule[k]}</li>`).join('')}</ul>`:'';

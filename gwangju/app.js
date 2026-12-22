@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.6.8';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.7.0';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -985,7 +985,8 @@ function hxRender(c){
     if(!TX){ L.innerHTML=`<p class="note">${HX.err?'거래 목록을 불러오지 못했습니다.':'거래 목록을 불러오는 중…'}</p>`; return; }
     if(!tr.length){ L.innerHTML='<p class="note">최근 3년 동안 이 평형의 매매 거래가 없습니다.</p>'; return; }
     const sh=tr.slice(0,HX.more), hasFl=tr.some(t=>t.fl);
-    L.innerHTML=`<table class="hxt"><thead><tr><th>계약일</th><th>전용면적</th>${hasFl?'<th>층</th>':''}<th>가격</th></tr></thead><tbody>${sh.map(t=>`<tr><td>${day(t)}</td><td>${Math.floor(t.a)}㎡</td>${hasFl?`<td>${hxFl(t.fl)}</td>`:''}<td>${t.k?'<span class="hxtag">분양권</span> ':''}<b>${tEokKo(t.p)}</b></td></tr>`).join('')}</tbody></table>${tr.length>HX.more?`<button class="hxmore">더 보기 (${tr.length-HX.more}건 더)</button>`:''}<p class="note" style="margin:6px 0 0">최근 3년 거래 ${tr.length}건(해제·직거래 제외) · 계약 뒤 30일 안에 신고되어 최근 거래는 늦게 잡힐 수 있습니다.</p>`;
+    const shn=c.rsh||[], shNote=shn.length?`<p class="note" style="margin:0 0 6px">같은 이름·지번으로 신고돼 ${shn.map(xEsc).join(' · ')} 거래와 가를 수 없습니다.</p>`:'';
+    L.innerHTML=`${shNote}<table class="hxt"><thead><tr><th>계약일</th><th>전용면적</th>${hasFl?'<th>층</th>':''}<th>가격</th></tr></thead><tbody>${sh.map(t=>`<tr><td>${day(t)}</td><td>${Math.floor(t.a)}㎡</td>${hasFl?`<td>${hxFl(t.fl)}</td>`:''}<td>${t.k?'<span class="hxtag">분양권</span> ':''}<b>${tEokKo(t.p)}</b></td></tr>`).join('')}</tbody></table>${tr.length>HX.more?`<button class="hxmore">더 보기 (${tr.length-HX.more}건 더)</button>`:''}<p class="note" style="margin:6px 0 0">최근 3년 거래 ${tr.length}건(해제·직거래 제외) · 계약 뒤 30일 안에 신고되어 최근 거래는 늦게 잡힐 수 있습니다.</p>`;
   } else {
     const f=hxChart(el.querySelector('.hxc'), c, {s:(rb&&rb.s)||[], sv:null}, M, HX.r, HX.r?rt.filter(t=>!t.mon&&t.ct!==1).map(t=>({i:t.i,d:t.d,p:t.dep,a:t.a,k:0})):[], px, {rent:1, ref:b.s})||{};
     hxRatio(el.querySelector('.hxr'), c, (rb&&rb.s)||[], b.s||[], M, HX.r);
@@ -1102,6 +1103,7 @@ function ageCard(c){   // v2.2.9 동네 인구: 법정동 연령대 비중을 �
 //   예정역 600m 안(역세권 꼬리표와 같은 기준) · 민간공원 도보 15분 안(도시공원법 시행규칙의 도보권 근린공원 유치거리 1km, 계산은 build_v15) · 복합쇼핑몰 직선 2km 안(복합상업시설 연구의 분석 반경 1.4~2km = 대형마트·백화점 점수로 자가용 8~9분)
 //   위치가 없는 시 전체 계획(sc=city: 공항 이전 등)은 단지 상세에 적지 않음. 2호선 일정(sc=sub2)은 예정역이 600m 안인 단지에만. '예정역 없음' 같은 없는 것 알림·꼬리말도 뺌
 const FUT_STN=600, FUT_MALL=2;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-upn]'); if(!b) return; gcEv({path:'ui/up-near', title:'미래 변화의 입주예정 단지', event:true}); openUp(b.dataset.upn); });
 function futureLines(c){
   const L=[], yk=n=>{ const i=n.indexOf('('); return i<0?n+'역':n.slice(0,i)+'역'+n.slice(i); };
   const F=(DATA.future||{})[c.nj?c.gu:'광주']||[], a=c.sub2&&c.sub2[1]<=FUT_STN, b=c.sub2b&&c.sub2b[1]<=FUT_STN;
@@ -1113,6 +1115,12 @@ function futureLines(c){
   // 위치가 있는 계획(복합쇼핑몰): 직선 2km 안에 있는 곳만, 가까운 순 · ap=대표 지번 좌표라 km 단위로만
   F.filter(f=>sc(f)==='mall'&&f.lat&&c.lat).map(f=>[Math.hypot((f.lat-c.lat)*110.94,(f.lon-c.lon)*111.32*Math.cos(c.lat*Math.PI/180)),f]).sort((x,y)=>x[0]-y[0]).filter(m=>m[0]<=FUT_MALL)
     .forEach(([d,f])=>L.push(`${f.n?f.t.replace(f.n,'<b>'+f.n+'</b>'):f.t} · 직선 약 ${f.ap?Math.max(1,Math.round(d))+'km':(r=>r<1?Math.max(1,Math.round(r*10))*100+'m':r.toFixed(1)+'km')(Math.round(d*10)/10)}${fs(f)}`));
+  // v3.7.0 연구원 ’26.12.22(수요·공급 표시 C): 직선 1km 안 입주예정 단지(모집공고·착공이 확인된 곳만, 입주 시기 미정 제외 · 가까운 순 3곳). 판정 문구 없음. 이름을 누르면 그 단지의 입주예정 창
+  if (c.lat&&!c.nj&&typeof UP!=='undefined') { const ymNow=new Date().getFullYear()*100+new Date().getMonth()+1;
+    const N=UP.filter(u=>u.lat&&u.cf!==false&&!u.tbd&&+u.mvn>=ymNow).map(u=>[Math.hypot((u.lat-c.lat)*110.94,(u.lon-c.lon)*111.32*Math.cos(c.lat*Math.PI/180)),u]).filter(m=>m[0]<=1).sort((x,y)=>x[0]-y[0]);
+    const G=new Map(); N.forEach(([d,u])=>{ const k=u.n.replace(/\s*[A-Z]?-?\d+(-\d+)?\s?(BL|블록|블럭|단지)$/,'')+'|'+u.mvn; const g=G.get(k); if(g){ g.n++; g.u+=u.u||0; } else G.set(k,{k:k.split('|')[0], id:u.id, nm:u.n, n:1, u:u.u||0, d, mvn:u.mvn}); });   // 같은 사업의 블록(1BL·2-1BL…)은 한 줄로
+    [...G.values()].slice(0,3).forEach(g=>L.push(`입주예정 <button type="button" class="upn" data-upn="${xEsc(g.id)}">${xEsc(g.n>1?g.k:g.nm)}</button>${g.n>1?` ${g.n}개 블록`:''} ${g.u.toLocaleString()}세대(${ymTxt(g.mvn)}) · 직선 약 ${Math.max(1,Math.round(g.d*10))*100}m`));
+  }
   if (c.nj) F.filter(f=>!f.lat).forEach(f=>L.push(`${f.t}${fs(f)}`));   // 확장 지역(지금은 서비스하지 않음)은 시군 단위 계획 그대로
   return L.map(t=>`<p>${t}</p>`).join('');
 }

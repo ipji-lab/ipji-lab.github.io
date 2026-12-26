@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.7.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.8.0';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -87,7 +87,7 @@ let START_C=null; try { const m=/[#&]c=([^&]+)/.exec(location.hash); if (m){ con
    뒤로가기가 곧 사이트를 떠나는 것이었음. 이제 단지 상세·창(비교·평가기준 등)·필터 창을 열면 기록을 한 칸씩 쌓고, 뒤로가기는 맨 위 화면을 닫음
    (상세는 열기 전 지도·목록 상태로). 화면의 ✕·‹로 닫으면 쌓은 칸을 되감아 기록이 늘지 않게 함. 단지에서 단지로 넘어가면 칸을 더 쌓지 않음(뒤로 = 지도) */
 const NAV={d:0, skip:0, sheet:null, top:0};
-const NAV_OV=['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk'];
+const NAV_OV=['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk','ovNews'];
 const navOv=()=>NAV_OV.some(id=>{ const o=document.getElementById(id); return !!(o&&!o.hidden); });
 const navPop=()=>{ const p=document.getElementById('fpop'); return !!(p&&!p.hidden); };
 const navWant=()=>(S.view==='detail'&&S.sel?1:0)+(navOv()?1:0)+(navPop()?1:0);
@@ -456,6 +456,7 @@ function pkAll(){ if(typeof TD==='undefined'||!TD) return null; if(PKC&&PKC.td==
 const pkSort=k=>k==='pkd'||k==='pkr';
 const pkReady=()=>{ if(typeof TD==='undefined'||!TD) return false; if(TD.__pkw==null) TD.__pkw=Object.values(TD.px).some(p=>Object.values(p.b).some(b=>b.pkw!=null)); return TD.__pkw; };   // 새 계산식 시세 자료인지(배포 직후 매일 갱신 전에는 예전 자료)
 const pkTxt=d=>{ const r=Math.round(d*10)/10; return `${r>0?'+':r<0?'−':''}${Math.abs(r).toFixed(1)}%`; };
+const jsR=c=>{ const j=c.js&&c.js.rep; return j&&j[2]>=3&&j[4]>=3&&j[5]!=null?j[5]:null; };   // v3.8.0 전세가율(최근 1년 전세·매매 각 3건 이상인 대표 평형) — 정렬·목록 표시용
 function visible(){
   const list=CX.filter(passes), key=S.sort;
   if (pkSort(key)){ const m=pkAll(), g=(a,b)=>(b.final-a.final)||(gradeOf(a)??10)-(gradeOf(b)??10)||(scoreOf(b)??-1)-(scoreOf(a)??-1);
@@ -463,7 +464,7 @@ function visible(){
     const v=c=>{ const o=m.get(c.id); return o?o.d:null; };
     return list.sort((a,b)=>{ const x=v(a), y=v(b); if(x==null||y==null) return x==null&&y==null?g(a,b):x==null?1:-1; return (key==='pkd'?x-y:y-x)||g(a,b); }); }   // 전고점을 계산하지 못한 단지(최근 6개월 거래 2건 미만 등)는 맨 뒤
   if (key==='sch' && S.sch){ const m=S.sch.m, v=c=>{ const x=m.get(c.id); return x==null?1e6:x; }; return list.sort((a,b)=> v(a)-v(b) || (gradeOf(a)??10)-(gradeOf(b)??10) || (scoreOf(b)??-1)-(scoreOf(a)??-1)); }   // v2.6.0 통학 가까운 순
-  list.sort((a,b)=> key==='score' ? (S.mine ? ((b.final-a.final) || (b.ps??-1)-(a.ps??-1)) : ((b.final-a.final) || (gradeOf(a)??10)-(gradeOf(b)??10) || (scoreOf(b)??-1)-(scoreOf(a)??-1))) : key==='gscore' ? ((b.final-a.final) || (gradeOf(a)??10)-(gradeOf(b)??10) || (b.ps??-1)-(a.ps??-1)) : key==='loc' ? ((b.loc??b.locTent??-1)-(a.loc??a.locTent??-1)) : key==='gap' ? ((a.gap??9)-(b.gap??9)) : key==='price' ? ((repPrice(a)??1e9)-(repPrice(b)??1e9)) : key==='turn' ? ((b.qr??-1)-(a.qr??-1)) : 0);
+  list.sort((a,b)=> key==='score' ? (S.mine ? ((b.final-a.final) || (b.ps??-1)-(a.ps??-1)) : ((b.final-a.final) || (gradeOf(a)??10)-(gradeOf(b)??10) || (scoreOf(b)??-1)-(scoreOf(a)??-1))) : key==='gscore' ? ((b.final-a.final) || (gradeOf(a)??10)-(gradeOf(b)??10) || (b.ps??-1)-(a.ps??-1)) : key==='loc' ? ((b.loc??b.locTent??-1)-(a.loc??a.locTent??-1)) : key==='gap' ? ((a.gap??9)-(b.gap??9)) : key==='price' ? ((repPrice(a)??1e9)-(repPrice(b)??1e9)) : key==='turn' ? ((b.qr??-1)-(a.qr??-1)) : key==='js' ? ((jsR(b)??-1)-(jsR(a)??-1)) : 0);
   return list;
 }
 
@@ -728,10 +729,10 @@ function drawUp(){
     g.on('click',(ev,u)=>openUp(u.id)).on('keydown',(ev,u)=>{ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault(); openUp(u.id);} });
     return g;
   }).each(function(u){ const g=d3.select(this);
-    const lateT=u.insp?' 사용승인 받음':u.late?' 예정월 지남(사용승인 전)':'', egT=u.eg?` · 예상 ${u.eg.g}등급(실거래 전)`:(u.eloc?` · 예상 입지 ${u.eloc.g}등급`:''); const k0=u.cf===false?'사업승인 단계':'입주예정', k1=u.cf===false?'입주 계획':'입주 예정'; const wh=u.tbd?'입주 시기 미정':`${ymTxt(u.mvn)} ${k1}`; g.attr('aria-label',`${k0} ${u.n}, ${wh}${lateT}${egT}`); g.select('title').text(`${k0} · ${u.n} · ${wh}${lateT}${egT} · ${u.u.toLocaleString()}세대`);   // v1.8.0 예정월이 지난 단지(연구원 11.9 전수조사)
+    const lateT=u.insp?'':u.late?' 예정월 지남(사용승인 전)':'', egT=u.eg?` · 예상 ${u.eg.g}등급(실거래 전)`:(u.eloc?` · 예상 입지 ${u.eloc.g}등급`:''); const k0=u.insp?'새 입주 단지':u.cf===false?'사업승인 단계':'입주예정', k1=u.cf===false?'입주 계획':'입주 예정'; const wh=u.insp?inspTxt(u):u.tbd?'입주 시기 미정':`${ymTxt(u.mvn)} ${k1}`; g.attr('aria-label',`${k0} ${u.n}, ${wh}${lateT}${egT}`); g.select('title').text(`${k0} · ${u.n} · ${wh}${lateT}${egT} · ${u.u.toLocaleString()}세대`);   // v1.8.0 예정월이 지난 단지(연구원 11.9 전수조사)
     const eg=u.eg?u.eg.g:null, w=eg?70:54;   // v3.3.0 예상 등급(실거래 전 점수 등급) · v1.9.9 카페 피드백: 예상 등급을 지도 표식에도
     g.select('.upb').attr('x',-w/2).attr('y',-10).attr('width',w).attr('height',20).attr('rx',7);
-    g.select('.upt').text(eg?`예정 ${eg}등급`:'입주예정'); });   // 점선 상자 = 입주예정, 숫자 = 예상 등급
+    g.select('.upt').text(eg?`${u.insp?'입주':'예정'} ${eg}등급`:(u.insp?'새 입주':'입주예정')); });   // 점선 상자 = 입주예정, 숫자 = 예상 등급
 }
 function placeDong(){
   const t=d3.zoomTransform(svg.node()), inv=1/K, boxes=[], hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
@@ -805,7 +806,7 @@ function renderPanel(){
   $('pbody').onscroll=null; $('ptop').classList.remove('isd');
   const all=visible(), list=S.sch?all:all.filter(inVB), nf=list.filter(c=>c.final).length;   // v2.6.0 학교로 찾을 때는 지도 범위와 상관없이 그 학교 단지를 모두 보여 줌
   $('ptop').innerHTML = `<span class="cnt">${!S.sch&&VB&&list.length<all.length?'지도 안 ':''}<b class="num">${list.length.toLocaleString()}</b>곳${S.mine?(S.mine.prod==='gap'?' · 갭 '+eok(S.mine.cash)+' 안':` · 예산 ${eok(S.mine.maxP/10000)} 이하`):''}${(()=>{ if(!pkSort(S.sort)||!PKC||PKC.td!==TD) return ''; if(!pkReady()) return ' · 전고점 자료 갱신 중'; const v=list.map(c=>PKC.m.get(c.id)).filter(Boolean).map(o=>o.d).sort((a,b)=>a-b); if(v.length<5) return ''; const md=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2; return ` · 중위 <b class="${md<0?'dn':md>0?'up':''}">${pkTxt(md)}</b>`; })()}</span>
-    <span class="sortWrap"><select id="sort" aria-label="정렬">${S.sch?'<option value="sch">통학 가까운 순</option>':''}<option value="score">${S.mine?'내 점수순':'등급순'}</option>${S.mine?'<option value="gscore">등급순(등급 안에서 내 점수순)</option>':''}<option value="loc">입지점수순</option><option value="gap">저평가 큰 순</option><option value="price">가격 낮은 순</option><option value="turn">거래 활발 순</option><option value="pkd">전고점 대비 낮은 순</option><option value="pkr">전고점 대비 높은 순</option></select></span>`;
+    <span class="sortWrap"><select id="sort" aria-label="정렬">${S.sch?'<option value="sch">통학 가까운 순</option>':''}<option value="score">${S.mine?'내 점수순':'등급순'}</option>${S.mine?'<option value="gscore">등급순(등급 안에서 내 점수순)</option>':''}<option value="loc">입지점수순</option><option value="gap">저평가 큰 순</option><option value="price">가격 낮은 순</option><option value="turn">거래 활발 순</option><option value="js">전세가율 높은 순</option><option value="pkd">전고점 대비 낮은 순</option><option value="pkr">전고점 대비 높은 순</option></select></span>`;
   $('sort').value=S.sort; $('sort').onchange=e=>{S.sort=e.target.value; gcEv({path:'ui/sort-'+S.sort, title:'정렬 '+((e.target.selectedOptions[0]||{}).textContent||''), event:true}); renderPanel();};
   $('pbody').innerHTML = schLine() + favLine() + (list.length ? `<ul class="list">${list.slice(0,LMORE).map(itemHTML).join('')}</ul>${list.length>LMORE?`<p style="padding:8px 16px 20px"><button class="btn" id="lmore" style="width:100%">더 보기 (${(list.length-LMORE).toLocaleString()}곳 남음)</button></p>`:''}` : `<div class="empty">조건에 맞는 단지가 없습니다.<br>필터를 줄이거나 예산을 늘려 보세요.</div>`);
   if ($('schX')) $('schX').onclick=()=>schSet(null);
@@ -821,7 +822,7 @@ function itemHTML(c){
     ${gradeChip(c)}
     <span class="mid"><span class="nm${lwOf(c,10)?' lw':''}">${dn(c)}</span><span class="sub">${c.gu} · ${c.u.toLocaleString()}세대 · ${c.y}년${S.sch?` · <b class="schm">${schMin(c)}</b>`:''}</span></span>
     <span class="rt"><span class="score num">${S.mine&&c.pr?`<small class="prk">${c.pr}위</small> `:''}${f1(sc)}<small>점</small></span><span class="price">${po?`${(tBandName(c.id,po.bk).match(/전용 (\d+)㎡/)||['',''])[1]}${/전용 \d+㎡/.test(tBandName(c.id,po.bk))?'㎡ ':''}${eok(po.p)}`:`${r?`${typeLabel(r)} `:''}${(!(S.mine && S.mine.size!=='all')&&ri.src==='bp')?'분양 ':''}${eok(pt)}`}</span></span>
-    <span class="brow"><span class="tags">${tagsShow(c)}</span>${pm&&pkReady()?(po?`<span class="pkc ${po.d<0?'dn':'up'}">${po.hi?'신고가':`전고점 ${pkTxt(po.d)}`}</span>`:'<span class="pkc na">거래 적음</span>'):bandBtn(c)}</span>
+    <span class="brow"><span class="tags">${tagsShow(c)}</span>${pm&&pkReady()?(po?`<span class="pkc ${po.d<0?'dn':'up'}">${po.hi?'신고가':`전고점 ${pkTxt(po.d)}`}</span>`:'<span class="pkc na">거래 적음</span>'):S.sort==='js'?(jsR(c)!=null?`<span class="pkc">전세가율 ${Math.round(jsR(c))}%</span>`:'<span class="pkc na">전세 적음</span>'):bandBtn(c)}</span>
   </div></li>`;   // v2.3.8 판정 표시가 태그와 겹치던 것: 카드를 div(role=button)로 바꿔 태그와 판정 표시를 한 줄(brow)에 나란히
 }
 async function select(id, opts={}){ { const _c=CX.find(x=>x.id===id); if (_c) await window.__ensureDetail(_c); }
@@ -1119,8 +1120,8 @@ function futureLines(c){
   // v3.7.0 연구원 ’26.12.22(수요·공급 표시 C): 직선 1km 안 입주예정 단지(모집공고·착공이 확인된 곳만, 입주 시기 미정 제외 · 가까운 순 3곳). 판정 문구 없음. 이름을 누르면 그 단지의 입주예정 창
   if (c.lat&&!c.nj&&typeof UP!=='undefined') { const ymNow=new Date().getFullYear()*100+new Date().getMonth()+1;
     const N=UP.filter(u=>u.lat&&u.cf!==false&&!u.tbd&&+u.mvn>=ymNow).map(u=>[Math.hypot((u.lat-c.lat)*110.94,(u.lon-c.lon)*111.32*Math.cos(c.lat*Math.PI/180)),u]).filter(m=>m[0]<=1).sort((x,y)=>x[0]-y[0]);
-    const G=new Map(); N.forEach(([d,u])=>{ const k=u.n.replace(/\s*[A-Z]?-?\d+(-\d+)?\s?(BL|블록|블럭|단지)$/,'')+'|'+u.mvn; const g=G.get(k); if(g){ g.n++; g.u+=u.u||0; } else G.set(k,{k:k.split('|')[0], id:u.id, nm:u.n, n:1, u:u.u||0, d, mvn:u.mvn}); });   // 같은 사업의 블록(1BL·2-1BL…)은 한 줄로
-    [...G.values()].slice(0,3).forEach(g=>L.push(`입주예정 <button type="button" class="upn" data-upn="${xEsc(g.id)}">${xEsc(g.n>1?g.k:g.nm)}</button>${g.n>1?` ${g.n}개 블록`:''} ${g.u.toLocaleString()}세대(${ymTxt(g.mvn)}) · 직선 약 ${Math.max(1,Math.round(g.d*10))*100}m`));
+    const G=new Map(); N.forEach(([d,u])=>{ const k=u.n.replace(/\s*[A-Z]?-?\d+(-\d+)?\s?(BL|블록|블럭|단지)$/,'')+'|'+u.mvn; const g=G.get(k); if(g){ g.n++; g.u+=u.u||0; } else G.set(k,{k:k.split('|')[0], id:u.id, nm:u.n, n:1, u:u.u||0, d, mvn:u.mvn, insp:u.insp}); });   // 같은 사업의 블록(1BL·2-1BL…)은 한 줄로
+    [...G.values()].slice(0,3).forEach(g=>L.push(`${g.insp?'새 입주':'입주예정'} <button type="button" class="upn" data-upn="${xEsc(g.id)}">${xEsc(g.n>1?g.k:g.nm)}</button>${g.n>1?` ${g.n}개 블록`:''} ${g.u.toLocaleString()}세대(${g.insp?inspTxt(g):ymTxt(g.mvn)}) · 직선 약 ${Math.max(1,Math.round(g.d*10))*100}m`));
   }
   if (c.nj) F.filter(f=>!f.lat).forEach(f=>L.push(`${f.t}${fs(f)}`));   // 확장 지역(지금은 서비스하지 않음)은 시군 단위 계획 그대로
   return L.map(t=>`<p>${t}</p>`).join('');
@@ -1156,9 +1157,9 @@ function openUp(id){
   const u=UP.find(x=>x.id===id), ov=$('ovPrice'); ov.hidden=false; if(!X) xLoad().then(()=>{ if(!ov.hidden&&$('upT')&&X&&X.ap) openUp(id); });
   const tyRows=u.tys.map(t=>`<tr><td>${t.ty}${t.pno!==u.pno?' <span style="color:var(--muted)">취소분</span>':''}<br><span style="color:var(--muted);font-size:11px">공급 ${t.ar?t.ar.toFixed(1)+'㎡':'–'}</span></td><td class="num">${t.top?eok(t.top):'–'}</td><td class="num">${t.gen??'–'}${t.sp?`<br><span style="color:var(--muted);font-size:11px">특공 ${t.sp}</span>`:''}</td><td class="num">${rateTxt(t.r1h)}</td><td class="num">${rateTxt(t.r1e)}</td><td class="num">${rateTxt(t.r2h)}</td></tr>`).join('');
   const silv=u.silv.length?`<div class="tblwrap"><table class="t"><thead><tr><th>전용</th><th>거래</th><th>최근 1년 중위</th><th>최근 거래</th></tr></thead><tbody>${u.silv.map(([a,n,md,last,dt])=>`<tr><td>${a}㎡</td><td class="num">${n}건</td><td class="num">${eok(md)}</td><td class="num">${eok(last)} <span style="color:var(--muted)">’${dt}</span></td></tr>`).join('')}</tbody></table></div><p class="note">분양권 전매 실거래(${DATA.rtWin||'최근 2년'}, 해제 거래 제외). 분양가와 비교할 때는 같은 주택형인지 확인하세요.</p>`:`<p class="note">${DATA.rtWin||'최근 2년'} 분양권 전매 실거래가 없습니다(전매 제한 기간이거나 거래 없음).</p>`;
-  ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="upT"><div class="dh"><h2 id="upT">입주예정 단지</h2><button class="back" id="pClose" aria-label="닫기">✕</button></div><div class="db">
+  ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="upT"><div class="dh"><h2 id="upT">${u.insp?'새 입주 단지':'입주예정 단지'}</h2><button class="back" id="pClose" aria-label="닫기">✕</button></div><div class="db">
     <div><div style="font-weight:700;font-size:17px">${u.n}</div><div class="dmeta">${[u.addr, u.tot?`전체 ${u.u.toLocaleString()}세대${u.genU&&u.genU<u.u?`(모집공고 공급 ${u.genU.toLocaleString()})`:''}`:`${u.u.toLocaleString()}세대(공고 공급)`, u.b].filter(Boolean).join(' · ')}</div>
-      <div class="tags" style="margin-top:6px">${u.eg?`<span class="tag good">예상 ${u.eg.g}등급</span>`:''}${u.eloc?`<span class="tag">예상 입지 ${u.eloc.g}등급</span>`:''}<span class="tag">${u.tbd?'입주 시기 미정':`${u.cf===false?'입주 계획':'입주 예정'} ${ymTxt(u.mvn)}`}</span>${u.insp?`<span class="tag good">${inspTxt(u)}</span>`:''}${u.late?`<span class="tag bad">예정월 지남 · 사용승인 전</span>`:``}${u.pre?`<span class="tag bad">착공 전</span>`:''}${u.rent?`<span class="tag">임대</span>`:''}${u.pbl?`<span class="tag">모집공고 ${u.pbl.replace(/-/g,'.').slice(2)}</span>`:(u.stv?`<span class="tag">착공 ’${u.stv.slice(2,4)}.${+u.stv.slice(4,6)}</span>`:u.cf===false?`<span class="tag bad">청약 공고 없음 · 착공 미확인</span>`:'')}${u.apprv?`<span class="tag">사업승인 ’${u.apprv.slice(2,4)}.${+u.apprv.slice(4,6)}</span>`:''}${u.stc&&!u.stv&&!u.tbd?`<span class="tag">착공 계획 ’${u.stc.slice(2,4)}.${+u.stc.slice(4,6)}</span>`:''}</div></div>
+      <div class="tags" style="margin-top:6px">${u.eg?`<span class="tag good">예상 ${u.eg.g}등급</span>`:''}${u.eloc?`<span class="tag">예상 입지 ${u.eloc.g}등급</span>`:''}${u.insp?'':`<span class="tag">${u.tbd?'입주 시기 미정':`${u.cf===false?'입주 계획':'입주 예정'} ${ymTxt(u.mvn)}`}</span>`}${u.insp?`<span class="tag good">${inspTxt(u)}</span>`:''}${u.late?`<span class="tag bad">예정월 지남 · 사용승인 전</span>`:``}${u.pre?`<span class="tag bad">착공 전</span>`:''}${u.rent?`<span class="tag">임대</span>`:''}${u.pbl?`<span class="tag">모집공고 ${u.pbl.replace(/-/g,'.').slice(2)}</span>`:(u.stv?`<span class="tag">착공 ’${u.stv.slice(2,4)}.${+u.stv.slice(4,6)}</span>`:u.cf===false?`<span class="tag bad">청약 공고 없음 · 착공 미확인</span>`:'')}${u.apprv?`<span class="tag">사업승인 ’${u.apprv.slice(2,4)}.${+u.apprv.slice(4,6)}</span>`:''}${u.stc&&!u.stv&&!u.tbd?`<span class="tag">착공 계획 ’${u.stc.slice(2,4)}.${+u.stc.slice(4,6)}</span>`:''}</div></div>
     ${upLinks(u)}
     ${upEg(u)}
     ${u.eloc?`<section class="sec" style="margin:0"><h2>예상 입지 등급 <b style="color:var(--accent)">${u.eloc.g}등급</b> <span style="font-size:13px;font-weight:400;color:var(--muted)">(예상 입지 점수 ${f1(u.eloc.s)}점)</span></h2><p class="note">가장 가까운 기존 단지 ${u.eloc.k||u.eloc.n.length}곳(반경 2km 안)의 입지 점수를 거리로 가중 평균한 추정값입니다. ${(u.eloc.d0||0)>=400?`가장 가까운 단지가 ${(u.eloc.d0/1000).toFixed(1)}km 떨어져 있어 오차가 큽니다. `:''}가까운 곳: ${u.eloc.n.join(' · ')}</p></section>${(()=>{ const ea=u.eloc.a||{}, ks=(M.areaOrder||[]).filter(k=>ea[k]!=null); return ks.length?`<section class="sec" style="margin:0"><h2>예상 영역별 점수</h2><div>${ks.map(k=>`<div class="area ea"><span class="an">${AN[k]}</span><span class="bar"><i style="width:${ea[k]*10}%;background:var(--accent)"></i></span><span class="s num">${f1(ea[k])}<small>/10</small></span><span></span></div>`).join('')}</div></section>`:''; })()}`:'<p class="note">반경 2km 안 기존 단지가 2곳 미만이라 예상 입지 등급을 계산하지 않았습니다.</p>'}
@@ -1864,7 +1865,7 @@ function upBins(mode){ const k=ym=>{ const t=String(ym), y=t.slice(0,4); return 
   const maxY=Math.max(NOWY+1,...UP.filter(u=>!u.tbd).map(u=>+String(u.mvn).slice(0,4))), keys=[]; for(let y=2010;y<=maxY;y++){ if(mode==='y') keys.push(String(y)); else keys.push(y+'a',y+'b'); }
   const M=new Map(keys.map(x=>[x,{k:x,done:0,dn:0,up:0,un:0,pl:0,pn:0}]));
   CX.forEach(c=>{ const ym=c.ym?String(c.ym):(c.y?c.y+'06':null); if(!ym) return; const o=M.get(k(ym)); if(o){ o.done+=c.u||0; o.dn++; } });
-  UP.forEach(u=>{ const o=u.tbd?null:M.get(k(u.mvn)); if(o){ if(u.cf===false){ o.pl+=u.u||0; o.pn++; } else { o.up+=u.u||0; o.un++; } } });   // v2.2.1 청약 공고가 없는 사업승인 단지는 따로 셈
+  UP.forEach(u=>{ const o=u.insp?M.get(k(String(u.insp).slice(0,6))):(u.tbd?null:M.get(k(u.mvn))); if(o){ if(u.insp){ o.done+=u.u||0; o.dn++; } else if(u.cf===false){ o.pl+=u.u||0; o.pn++; } else { o.up+=u.u||0; o.un++; } } });   // v3.8.0 사용승인 받은 단지는 입주 완료로 셈   // v2.2.1 청약 공고가 없는 사업승인 단지는 따로 셈
   return [...M.values()]; }
 const upLbl=k=>k.length===4?`${k}년`:`${k.slice(0,4)}년 ${k[4]==='a'?'상반기':'하반기'}`;
 function upDraw(){ const el=$('upCh'); if(!el||typeof d3==='undefined') return; const B=upBins(UPM), W=Math.max(300,el.clientWidth), H=220, m={t:20,r:10,b:22,l:34};
@@ -1889,31 +1890,74 @@ function upDraw(){ const el=$('upCh'); if(!el||typeof d3==='undefined') return; 
   if(avg) lineLbl(avg,'avt',(near&&avg<dem)?13:-5); lineLbl(dem,'dmt',(near&&dem<=avg)?13:-5);
   B.forEach(o=>svg.append('rect').attr('class','hit').attr('x',x(o.k)-x.step()*x.padding()/2).attr('width',x.step()).attr('y',m.t).attr('height',H-m.b-m.t).on('click',()=>{ UPSEL=o.k; upDraw(); }));
   const o=B.find(o=>o.k===UPSEL), info=$('upInfo'); if(info) info.innerHTML=o?`<b>${upLbl(o.k)}</b> ${[o.done?`입주 ${o.done.toLocaleString()}세대(${o.dn}곳)`:'', o.up?`입주예정 ${o.up.toLocaleString()}세대(${o.un}곳)`:'', o.pl?`사업승인 단계 ${o.pl.toLocaleString()}세대(${o.pn}곳)`:''].filter(Boolean).join(' · ')||'입주 없음'}`:''; }
+// v3.8.0 재개발·조합 현황(연구원 ’26.12.26): 입주예정 단지를 사업 종류(kd — 이름·사업주체 글자로 정함)별로 묶고, 공식 자료에 찍힌 단계(사업승인 → 착공 → 분양 → 사용승인)를 보임
+let UPV='list';
+const ymS=v=>v?`’${String(v).replace(/-/g,'').slice(2,4)}.${+String(v).replace(/-/g,'').slice(4,6)}`:'';
+function upSteps(u){ return [['사업승인',!!(u.apprv||u.pbl||u.stv||u.insp),ymS(u.apprv)],['착공',!!u.insp||(u.cf!==false&&!u.tbd),ymS(u.stv)],['분양',!!u.pbl,ymS(u.pbl)],['사용승인',!!u.insp,ymS(u.insp)]]; }   // 착공 = 청약홈 공고가 났거나 시 '시공중' 목록 등으로 확인된 곳(cf)
+function bizHTML(){ const G=[['재개발·재건축',u=>/재개발|재건축|소규모/.test(u.kd||'')],['지역주택조합',u=>u.kd==='지역주택조합'],['민간공원 특례',u=>u.kd==='민간공원']];
+  const card=u=>`<button class="bzc" data-id="${u.id}"><span class="dl-n">${u.eg?gPill(u.eg.g,'예상 '):''}${xEsc(u.n)}</span><span class="sub">${[String(u.addr).split(/\s+/).slice(0,2).join(' '), String(u.b||'').split(',')[0].replace(/\(주\)|주식회사/g,'').trim(), (u.u||0).toLocaleString()+'세대', u.insp?'':(u.tbd?'입주 시기 미정':`입주 ${ymTxt(u.mvn)} ${u.cf===false?'계획':'예정'}`)].filter(Boolean).join(' · ')}</span><span class="stp">${upSteps(u).map(([t,on,d])=>`<i${on?' class="on"':''}>${t}${on&&d?' '+d:''}</i>`).join('')}</span>${u.fxs?`<span class="bzn">${xEsc(u.fxs)}</span>`:''}</button>`;
+  const rank=u=>upSteps(u).filter(x=>x[1]).length;
+  const body=G.map(([t,f])=>{ const L=UP.filter(f).sort((a,b)=>rank(a)-rank(b)||(b.u||0)-(a.u||0)); return L.length?`<div class="dday"><b>${t}</b><span>${L.reduce((a,u)=>a+(u.u||0),0).toLocaleString()}세대 · ${L.length}곳</span></div><div class="ugrid">${L.map(card).join('')}</div>`:''; }).join('');
+  return `<div class="dlist">${body||'<p class="note">해당 단지가 없습니다.</p>'}</div><p class="note">출처: 국토교통부 주택인허가 · 광주시 아파트 현황 '시공중' 목록 · 청약홈. 사업승인을 받은 100세대 이상 단지만 나오고, 그 앞 단계(구역 지정·조합 설립)는 자료가 없습니다.</p>`; }
 function openUpList(){ const ov=$('ovUpl'); ov.hidden=false;
   const L=[...UP].sort((a,b)=>(!!a.tbd-!!b.tbd)||String(a.mvn).localeCompare(String(b.mvn))||(b.u-a.u)), Y=new Map(); const grp=(A,M)=>(A.forEach(u=>{ const y=u.tbd?'미정':String(u.mvn).slice(0,4), o=M.get(y)||{n:0,u:0,L:[]}; o.n++; o.u+=u.u||0; o.L.push(u); M.set(y,o); }),M), YP=new Map();
-  const LC=L.filter(u=>u.cf!==false), LP=L.filter(u=>u.cf===false), tot=LC.reduce((a,u)=>a+(u.u||0),0), totP=LP.reduce((a,u)=>a+(u.u||0),0);
+  const LI=L.filter(u=>u.insp), LC=L.filter(u=>u.cf!==false&&!u.insp), LP=L.filter(u=>u.cf===false&&!u.insp), tot=LC.reduce((a,u)=>a+(u.u||0),0), totP=LP.reduce((a,u)=>a+(u.u||0),0);
   const card=u=>{ const p=upPrice(u), c=u.cmp, q=(u.silv||[])[0];
     const T1=(u.tys||[]).filter(t=>t.gen), sm=(t,ks)=>ks.reduce((a,k)=>a+((t[k]||[0])[0]||0),0), g1=T1.reduce((a,t)=>a+t.gen,0), q1=T1.reduce((a,t)=>a+sm(t,['r1h','r1e']),0), rv=g1?q1/g1:null;
     const short=T1.reduce((a,t)=>a+Math.max(0,t.gen-sm(t,['r1h','r1e','r2h','r2e'])),0);   // v2.1.5 1·2순위 접수가 일반공급보다 적었던 세대(주택형별로 더함)
     const rate=rv!=null?`<span${rv<1?' class="bad"':''}>${rv.toFixed(rv<10?2:1)}:1</span>`:'';
     const uns=u.unsold!=null?`<span${u.unsold>0?' class="bad"':''}><i>미분양</i>${u.unsold.toLocaleString()}세대</span>`:(short>0?'<span><i>미분양</i>미공개</span>':'');
     return `<button class="ucard" data-id="${u.id}"><span class="dl-n">${u.eg?gPill(u.eg.g,'예상 '):''}${u.n}</span><span class="sub">${[String(u.addr).split(/\s+/).slice(0,2).join(' '), String(u.b||'').split(',')[0].replace(/\(주\)|주식회사/g,'').trim(), (u.u||0).toLocaleString()+'세대', u.rent?'임대':''].filter(Boolean).join(' · ')}</span>
-      <span class="ukv"><span><i>${u.cf===false?'입주 계획':'입주'}</i>${u.tbd?'시기 미정':ymTxt(u.mvn)}${u.insp?' <em>사용승인</em>':u.late?' <em>예정월 지남</em>':''}</span>${p?`<span><i>분양가</i>${eok(p.top)} <em>${p.a}㎡</em></span>`:''}${rate?`<span><i>1순위</i>${rate}</span>`:''}${short>0?`<span class="bad"><i>청약 미달</i>${short.toLocaleString()}세대</span>`:''}${uns}${q?`<span><i>분양권</i>${eok(q[3])} <em>${q[0]}㎡ ’${q[4]}</em></span>`:''}</span></button>`; };
+      <span class="ukv"><span>${u.insp?`<i>사용승인</i>${inspTxt(u).replace('사용승인 ','')}`:`<i>${u.cf===false?'입주 계획':'입주'}</i>${u.tbd?'시기 미정':ymTxt(u.mvn)}${u.late?' <em>예정월 지남</em>':''}`}</span>${p?`<span><i>분양가</i>${eok(p.top)} <em>${p.a}㎡</em></span>`:''}${rate?`<span><i>1순위</i>${rate}</span>`:''}${short>0?`<span class="bad"><i>청약 미달</i>${short.toLocaleString()}세대</span>`:''}${uns}${q?`<span><i>분양권</i>${eok(q[3])} <em>${q[0]}㎡ ’${q[4]}</em></span>`:''}</span></button>`; };
   grp(LC,Y); grp(LP,YP); const sec=M=>[...M].map(([y,o])=>`<div class="dday"><b>${y==='미정'?'입주 시기 미정':y+'년'}</b><span>${o.u.toLocaleString()}세대 · ${o.n}곳</span></div><div class="ugrid">${o.L.map(card).join('')}</div>`).join('');
-  const body=sec(Y)+(LP.length?`<h3 class="uph">사업승인 단계 <span>청약 공고 없음 · 착공 미확인 · ${LP.length}곳 ${totP.toLocaleString()}세대</span></h3>`+sec(YP):'');
+  const body=(LI.length?`<div class="dday"><b>사용승인 받은 단지</b><span>${LI.reduce((a,u)=>a+(u.u||0),0).toLocaleString()}세대 · ${LI.length}곳</span></div><div class="ugrid">${LI.map(card).join('')}</div>`:'')+sec(Y)+(LP.length?`<h3 class="uph">사업승인 단계 <span>청약 공고 없음 · 착공 미확인 · ${LP.length}곳 ${totP.toLocaleString()}세대</span></h3>`+sec(YP):'');
   UPSEL=UPSEL||String(NOWY+1);
   ov.innerHTML=`<div class="drawer wide" role="dialog" aria-modal="true" aria-labelledby="ulT"><div class="dh"><h2 id="ulT">입주예정</h2><button class="back" id="ulClose" aria-label="닫기">✕</button></div><div class="db">
-    <div class="dlc"><div class="dfil"><span style="font-size:15px">입주예정 <b>${LC.length}곳 · ${tot.toLocaleString()}세대</b></span><div class="seg" role="group" style="margin-left:auto">${[['y','연도별'],['h','반기별']].map(([v,t])=>`<button data-m="${v}" aria-pressed="${UPM===v}" style="padding:6px 12px">${t}</button>`).join('')}</div></div>
+    <div class="seg upv" role="group">${[['list','입주예정'],['biz','재개발·조합']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${UPV===v}">${t}</button>`).join('')}</div>
+    ${UPV==='biz'?bizHTML():`<div class="dlc"><div class="dfil"><span style="font-size:15px">입주예정 <b>${LC.length}곳 · ${tot.toLocaleString()}세대</b></span><div class="seg" role="group" style="margin-left:auto">${[['y','연도별'],['h','반기별']].map(([v,t])=>`<button data-m="${v}" aria-pressed="${UPM===v}" style="padding:6px 12px">${t}</button>`).join('')}</div></div>
       <div class="upch" id="upCh"></div>
       <div class="upleg"><span><i style="background:var(--muted);opacity:.45"></i>입주 완료</span><span><i style="background:var(--accent)"></i>입주예정</span><span><i style="background:var(--accent);opacity:.3"></i>사업승인 단계</span><span id="upLg" style="display:contents"></span></div><p class="sm" id="upInfo" style="margin:0;color:var(--ink)"></p></div>
     <div class="dlist">${body}</div>
-    <p class="note">출처: ${DATA.upSrc}. 입주예정은 청약홈 모집공고가 난 단지이고, 세대수는 단지 전체 세대수입니다. 사업승인 단계는 주택건설사업계획승인을 받았지만 모집공고가 없는 100세대 이상 단지입니다(후분양·임대·착공 전 포함). 실제 착공 여부를 자료로 확인할 수 없어 입주예정 세대수에 넣지 않았고, 입주 계획월은 사업자가 낸 값이라 늦어지거나 무산될 수 있습니다. 계획 공사기간이 30개월보다 짧으면 착공 계획월에 ${DATA.upDur||40}개월(공고 단지의 중위 공사기간)을 더했습니다. 입주 완료는 이 서비스에 있는 단지의 사용승인 연도와 세대수를 더한 값입니다. 분양가는 주택형별 최고가(발코니 확장·옵션 제외)입니다. 실수요는 광주 주민등록인구(${upPop()[1]} ${upPop()[0].toLocaleString()}명)의 0.5%로 본 한 해 적정 입주 물량입니다. 청약 미달은 1·2순위 접수가 일반공급보다 적었던 세대 수이고, 미분양은 광주시 월별 현황에 나온 단지만 숫자가 있습니다.</p>
+    <p class="note">출처: ${DATA.upSrc}. 입주예정은 청약홈 모집공고가 난 단지이고, 세대수는 단지 전체 세대수입니다. 사업승인 단계는 주택건설사업계획승인을 받았지만 모집공고가 없는 100세대 이상 단지입니다(후분양·임대·착공 전 포함). 실제 착공 여부를 자료로 확인할 수 없어 입주예정 세대수에 넣지 않았고, 입주 계획월은 사업자가 낸 값이라 늦어지거나 무산될 수 있습니다. 계획 공사기간이 30개월보다 짧으면 착공 계획월에 ${DATA.upDur||40}개월(공고 단지의 중위 공사기간)을 더했습니다. 입주 완료는 이 서비스에 있는 단지의 사용승인 연도와 세대수를 더한 값입니다. 분양가는 주택형별 최고가(발코니 확장·옵션 제외)입니다. 실수요는 광주 주민등록인구(${upPop()[1]} ${upPop()[0].toLocaleString()}명)의 0.5%로 본 한 해 적정 입주 물량입니다. 청약 미달은 1·2순위 접수가 일반공급보다 적었던 세대 수이고, 미분양은 광주시 월별 현황에 나온 단지만 숫자가 있습니다.</p>`}
   </div></div>`;
   $('ulClose').onclick=()=>ov.hidden=true; ov.onclick=e=>{ if(e.target===ov) ov.hidden=true; };
-  ov.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ UPM=b.dataset.m; UPSEL=UPM==='y'?String(NOWY+1):(NOWY+1)+'a'; ov.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); upDraw(); });
-  ov.querySelectorAll('.ucard').forEach(b=>b.onclick=()=>{ ov.hidden=true; openUp(b.dataset.id); });
-  upDraw(); }
+  ov.querySelectorAll('.seg.upv button').forEach(b=>b.onclick=()=>{ UPV=b.dataset.v; gcEv({path:'ui/upl-'+UPV, title:'입주 창 '+b.textContent, event:true}); openUpList(); });
+  ov.querySelectorAll('.seg button[data-m]').forEach(b=>b.onclick=()=>{ UPM=b.dataset.m; UPSEL=UPM==='y'?String(NOWY+1):(NOWY+1)+'a'; ov.querySelectorAll('.seg button[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b)); upDraw(); });
+  ov.querySelectorAll('.ucard,.bzc').forEach(b=>b.onclick=()=>{ ov.hidden=true; openUp(b.dataset.id); });
+  if(UPV!=='biz') upDraw(); }
 $('btnUpl').onclick=openUpList;
+// v3.8.0 소식(연구원 ’26.12.26 — 주간 변동 요약 · 많이 본 단지 · 관심 단지): 최근 14일 계약 신고(최고가 거래·거래 많은 단지), 많이 본 단지, 사용승인·새 모집공고, 최근 14일 등급 변동. 점수·등급 계산과 무관한 표시. 주소 끝 ?w=1 로 바로 열림
+let POP=null;
+function loadPop(){ if(POP) return Promise.resolve(POP); const base=String(window.__DASH||'').split('?')[0].replace(/rt\/trend\.json\.gz$/,''); return fetch(base+'pop.json?d='+kstDay().replace(/-/g,'')).then(r=>r.ok?r.json():null).then(d=>{ POP=(d&&Array.isArray(d.top))?d:{top:[]}; return POP; }).catch(()=>{ POP={top:[]}; return POP; }); }
+function openNews(){ const ov=$('ovNews'); ov.hidden=false;
+  ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="nwT"><div class="dh"><h2 id="nwT">소식</h2><button class="back" id="nwClose" aria-label="닫기">✕</button></div><div class="db" id="nwBody"><p class="note">자료를 불러오는 중…</p></div></div>`;
+  $('nwClose').onclick=()=>ov.hidden=true; ov.onclick=e=>{ if(e.target===ov) ov.hidden=true; };
+  Promise.all([loadDeals().catch(()=>null), loadDash().catch(()=>null), xLoad().catch(()=>null), loadPop(), S.cmp.length?loadTx().catch(()=>null):null]).then(()=>{ if(!ov.hidden) renderNews(); }); }
+function renderNews(){ const B=$('nwBody'); if(!B) return; const CI=new Map(CX.map(c=>[c.id,c]));
+  const dAgo=n=>+new Date(Date.now()+9*3600e3-n*864e5).toISOString().slice(0,10).replace(/-/g,''), d14=dAgo(14), iso=n=>{ const v=String(dAgo(n)); return `${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`; };
+  const row=(c,main,sub,rt)=>`<button class="drow" data-id="${c.id}"><span class="dl-l"><span class="dl-n">${gradeOf(c)!=null?gPill(gradeOf(c)):''}${dn(c)}</span><span class="sub">${sub}</span></span><span class="dl-r"><span class="pr">${main}</span>${rt?`<span class="sub">${rt}</span>`:''}</span></button>`;
+  const head=(t,s)=>`<div class="dday"><b>${t}</b><span>${s||''}</span></div>`, meta=c=>`${c.gu} · ${c.u.toLocaleString()}세대 · ${c.y}년`;
+  let h='';
+  const F=S.cmp.map(id=>[CI.get(id),favDelta(id)]).filter(x=>x[0]&&x[1]);
+  if(F.length) h+=head('관심 단지','별표한 단지의 변동')+F.map(([c,d])=>row(c,favTxt(d),meta(c))).join('');
+  const R=(DL&&DL.apt||[]).filter(r=>r.d>=d14&&!r.can&&r.c);
+  if(R.length){ const pk=r=>{ if(r.dir||!TD) return null; const b=((TD.px[r.c.id]||{}).b||{})[tBandOf(r.a)]; return (b&&b.peak&&b.pkw!=null&&(b.pkn||0)>=3)?(r.p/b.peak-1)*100:null; };
+    const H=R.map(r=>[r,pk(r)]).filter(([r,d])=>(d!=null&&d>0)||(r.hi&&!r.dir)).sort((x,y)=>y[0].p-x[0].p).slice(0,10);   // 올해 최고가(같은 단지·면적의 올해 거래 중 최고) 또는 전고점보다 비싼 거래
+    if(H.length) h+=head('최고가 거래','최근 14일 계약')+H.map(([r,d])=>row(r.c,eok(r.p),`${r.c.gu} · ${(+r.a).toFixed(0)}㎡ · ${r.f??'–'}층 · ${dMD(r.d)}`,d!=null&&d>0?`전고점 ${pkTxt(d)}`:'올해 최고가')).join('');
+    const M=new Map(); R.forEach(r=>M.set(r.c.id,(M.get(r.c.id)||0)+1)); const T=[...M].filter(x=>x[1]>=2).sort((x,y)=>y[1]-x[1]||CI.get(y[0]).u-CI.get(x[0]).u).slice(0,5);
+    if(T.length) h+=head('거래 많은 단지',`최근 14일 계약 · 매매 ${R.length.toLocaleString()}건`)+T.map(([id,n])=>row(CI.get(id),`${n}건`,meta(CI.get(id)))).join(''); }
+  const P=((POP&&POP.top)||[]).map(x=>[CI.get(x[0]),x[1]]).filter(x=>x[0]).slice(0,10);
+  if(P.length) h+=head('많이 본 단지',`최근 ${POP.days||14}일`)+P.map(([c],i)=>row(c,`${i+1}위`,meta(c))).join('');
+  const dI=dAgo(90), pI=iso(45), U=UP.filter(u=>(u.insp&&+u.insp>=dI)||(u.pbl&&u.pbl>=pI)).sort((a,b)=>String(b.insp||b.pbl.replace(/-/g,'')).localeCompare(String(a.insp||a.pbl.replace(/-/g,''))));
+  if(U.length) h+=head('입주·분양','사용승인 · 새 모집공고')+U.map(u=>`<button class="drow" data-up="${u.id}"><span class="dl-l"><span class="dl-n">${u.eg?gPill(u.eg.g,'예상 '):''}${xEsc(u.n)}</span><span class="sub">${[String(u.addr).split(/\s+/).slice(0,2).join(' '),(u.u||0).toLocaleString()+'세대'].join(' · ')}</span></span><span class="dl-r"><span class="pr">${u.insp&&+u.insp>=dI?'사용승인':'모집공고'}</span><span class="sub">${u.insp&&+u.insp>=dI?inspTxt(u).replace('사용승인 ',''):u.pbl.slice(2).replace(/-/g,'.')}</span></span></button>`).join('');
+  if(X&&X.gh){ const d30=iso(14), Gh=[]; for(const id in X.gh){ const c=CI.get(id), L=(X.gh[id]||[]).filter(e=>e&&String(e[0])>=d30&&e[1]!=null&&e[2]!=null&&e[1]!==e[2]); if(c&&L.length){ const e=L.sort((x,y)=>String(y[0]).localeCompare(String(x[0])))[0]; if(gradeOf(c)===e[2]) Gh.push([c,e]); } }
+    Gh.sort((x,y)=>String(y[1][0]).localeCompare(String(x[1][0]))||x[1][2]-y[1][2]);
+    if(Gh.length) h+=head('등급 변동',`최근 14일 · ${Gh.length}곳`)+Gh.slice(0,12).map(([c,e])=>row(c,`${e[1]}→${e[2]}등급`,meta(c),String(e[0]).slice(5).replace('-','.'))).join(''); }
+  B.innerHTML=h?`<div class="dlist">${h}</div><p class="note">출처: 국토교통부 실거래가 공개시스템(계약일 기준, 해제 제외). 많이 본 단지는 최근 14일 조회 3회 이상.</p>`:'<p class="note">보여 줄 소식이 없습니다.</p>';
+  B.querySelectorAll('.drow[data-id]').forEach(b=>b.onclick=()=>{ $('ovNews').hidden=true; select(b.dataset.id); });
+  B.querySelectorAll('.drow[data-up]').forEach(b=>b.onclick=()=>{ $('ovNews').hidden=true; openUp(b.dataset.up); }); }
+$('btnNews').onclick=openNews;
+if(/[?&]w=1(&|$)/.test(location.search)) setTimeout(openNews, 600);
 
    // v1.3.0 광주 최종판: 내 조건으로 찾기 공개(보유 자금·대출 → 살 수 있는 집값, 찾는 면적, 내 가중치로 다시 매긴 순위)   // (v1.7~v1.2.8: 준비중 알림)
 
@@ -2048,7 +2092,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 })();
 /* v1.1 연구원: 왼쪽 위 '우리동네 입지분석'을 누르면 첫 화면으로(비교함은 유지) */
 function goHome(e){ if(e) e.preventDefault();
-  ['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk'].forEach(id=>{ const o=$(id); if(o) o.hidden=true; });
+  ['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk','ovNews'].forEach(id=>{ const o=$(id); if(o) o.hidden=true; });
   document.querySelectorAll('.ov,[role="dialog"]').forEach(o=>{ const w=o.closest('[id^="ov"]'); if(w) w.hidden=true; });
   const q=$('q'); if(q) q.value=''; const sg=$('sugg'); if(sg) sg.hidden=true;
   Object.assign(S,{band:'all',py:null,units:null,ageR:null,priceR:null,far:null,bcr:null,qR:null,pkR:null,hint:null,pop:null,sort:'score',view:'list',sel:null,macroMin:false,sch:null}); try{ if(typeof NV!=='undefined'&&NV) nvSch(); }catch(e){}
@@ -2057,7 +2101,7 @@ function goHome(e){ if(e) e.preventDefault();
   renderMacro(); refresh(); $('pbody').scrollTop=0; sheetTo('peek'); SKFOCUS=null; FITALL();
 }
 document.querySelectorAll('.brand').forEach(b=>{ b.addEventListener('click',goHome); b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') goHome(e); }); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') ['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk'].forEach(id=>{ const o=$(id); if(o) o.hidden=true; }); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') ['ovMine','ovCmp','ovMethod','ovPrice','ovTrend','ovDeal','ovUpl','ovPk','ovNews'].forEach(id=>{ const o=$(id); if(o) o.hidden=true; }); });
 
 /* ═════════ 네이버 지도(공개 사이트용). 불러오지 못하면 내장 지도 ═════════ */
 let NV=null, NVOL=null, NVL=null; const NVM=new Map(), NVLINES=[], NVB=[];   // v1.7.2 NVB = 동 표시
@@ -2203,6 +2247,6 @@ if (START_C) select(START_C);
 addEventListener('hashchange',()=>{ try{ const m=/^#c=([^&]+)/.exec(location.hash); if(!m) return; const id=decodeURIComponent(m[1]); if(id!==S.sel && CX.some(c=>c.id===id)) select(id); }catch(e){} });   // v2.6.0 잘못된 주소(%가 깨진 글자)여도 오류 없이 넘어감
 favInit();
 // v3.1.7 어느 탭을 쓰는지 집계(누른 횟수만. 개인정보·쿠키 없음) — 다음 개선 순서를 정하는 근거
-[['btnMine','mine','내 조건으로 찾기'],['btnTrend','trend','대장 아파트'],['btnDeal','deal','실거래'],['btnUpl','upl','입주예정'],['btnPk','pk','전고점'],['btnCmp','cmp','비교'],['btnMethod','method','평가기준']].forEach(([id,k,t])=>{ const b=$(id); if(b) b.addEventListener('click',()=>gcEv({path:'ui/tab-'+k, title:'탭 '+t, event:true})); });
+[['btnMine','mine','내 조건으로 찾기'],['btnTrend','trend','대장 아파트'],['btnDeal','deal','실거래'],['btnUpl','upl','입주예정'],['btnPk','pk','전고점'],['btnNews','news','소식'],['btnCmp','cmp','비교'],['btnMethod','method','평가기준']].forEach(([id,k,t])=>{ const b=$(id); if(b) b.addEventListener('click',()=>gcEv({path:'ui/tab-'+k, title:'탭 '+t, event:true})); });
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#mApply,#dtabs [data-go]'); if(!t) return; if(t.id==='mApply') gcEv({path:'ui/mine-go', title:'내 조건 → 지도에 표시', event:true}); else gcEv({path:'ui/dt-'+t.dataset.go, title:'상세 탭 '+t.textContent.trim(), event:true}); }, true);
 setTimeout(xLoad, 1800);   // v2.6.0 부가 자료(학교 찾기·등급 이력·어린이집·관리비)는 첫 화면이 뜬 뒤에 받음

@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.9.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.9.4';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -742,12 +742,13 @@ function placeDong(){
   gDong.selectAll('g.dg').attr('transform',d=>{const [x,y]=proj([d.lon,d.lat]); return `translate(${x},${y}) scale(${inv})`;}).attr('display',d=>show.has(d.k)?null:'none');
 }
 function d3View(){ if (NV || !proj) return; const tr=d3.zoomTransform(svg.node()); const a=proj.invert(tr.invert([0,0])), b=proj.invert(tr.invert([W,H])); if(a&&b) setVB([Math.min(a[1],b[1]),Math.min(a[0],b[0]),Math.max(a[1],b[1]),Math.max(a[0],b[0])]); }
-/* ═════════ 밀집 지도(v3.9.0 → v3.9.2 다시 설계, 연구원 ’26.12.26) ═════════
-   지도 오른쪽 버튼(학원·상권·병원·약국·편의 / 유해·기피·노후) 하나를 켜면 아파트 등급·입주예정·학교 표식을 숨기고 그 종류만 보여 줌.
-   넓게 볼 때(네이버 지도 12단계까지) 행정동별 개수, 확대하면 밀집지(서로 가까운 곳끼리 이어 붙인 덩어리)별 개수. 드문드문한 곳은 그리지 않음.
-   종류마다 색이 다르고, 개수가 많을수록 5단계로 진하게. 기피시설은 수가 적어 낱개(반경 300m·1km 원). 자료는 버튼을 처음 누를 때 받음(data/poi.json.gz). 등급·점수와 무관 */
+/* ═════════ 밀집 지도(v3.9.0 → v3.9.2 다시 설계 → v3.9.4, 연구원 ’26.12.26) ═════════
+   지도 오른쪽 한 줄 버튼(학원·상권·편의·병원·소아·약국·보육 / 유해·노후) 하나를 켜면 아파트 등급·입주예정·학교 표식을 숨기고 그 종류만 보여 줌.
+   넓게 볼 때(네이버 지도 12단계까지) 행정동별 개수, 확대하면 밀집지(서로 가까운 곳끼리 이어 붙인 덩어리)별 개수. 드문드문한 곳은 그리지 않음(소아과·어린이집은 한 곳씩 점으로).
+   종류마다 색이 다르고, 가장 많은 곳 대비 5단계로 진하게. 자료는 버튼을 처음 누를 때 받음(data/poi.json.gz). 등급·점수와 무관 */
 let POI=null, POIP=null, POIK=null; const NVPOI=[];
-const POIC={aca:'#6741d9', brand:'#d9480f', hosp:'#0b7285', phar:'#2b8a3e', conv:'#1864ab', harm:'#c92a2a', nimby:'#7c4a1e', old:'#495057'}, POIOP={emd:[.1,.22,.36,.52,.7], cl:[.2,.34,.48,.64,.8]};   // 진하기 5단계: 동은 지도 글자가 비치게 조금 옅게, 밀집지는 작아서 조금 진하게
+const POIC={aca:'#6741d9', brand:'#d9480f', conv:'#1864ab', hosp:'#0b7285', ped:'#d6336c', phar:'#2b8a3e', care:'#a66a00', harm:'#b02525', old:'#495057'};
+const POIOP={emd:[.1,.22,.36,.52,.7], cl:[.2,.34,.48,.64,.8]};   // 진하기 5단계: 동은 지도 글자가 비치게 조금 옅게, 밀집지는 작아서 조금 진하게
 const gPoi=gRoot.insert('g','.olg').attr('class','poig'), gPoiL=gRoot.append('g').attr('class','poig');   // 칠은 아래, 개수 이름표는 맨 위
 const poiLv=()=>NV?(NV.getZoom()>=13?'cl':'emd'):(K>=3?'cl':'emd');
 function poiPrep(d){
@@ -756,54 +757,47 @@ function poiPrep(d){
   const ki={}; d.cat.forEach((c,i)=>{ if(c&&typeof c.k==='string') ki[c.k]=i; });
   const emd=[]; DATA.geo.emd.features.forEach(f=>{ const e=d.emd[f.properties.c]; if(!e||!ok(e.c)||!Array.isArray(e.n)) return; const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
     emd.push({id:'e'+f.properties.c, t:String(f.properties.n||''), c:[+e.c[0],+e.c[1]], n:e.n.map(cnt), pg:polys.map(rs=>rs.map(r=>r.map(q=>[q[1],q[0]])))}); });
-  const cl={}; Object.keys(d.cl||{}).forEach(k=>{ if(!Array.isArray(d.cl[k])) return; cl[k]=d.cl[k].filter(b=>b&&Array.isArray(b.r)&&ok(b.c)).map((b,i)=>({id:k+i, t:'', c:[+b.c[0],+b.c[1]], n:cnt(b.n), pg:[[dec(b.r)]]})).filter(b=>b.n>0&&b.pg[0][0].length>=3); });
-  const nb=((d.pt&&Array.isArray(d.pt.nimby))?d.pt.nimby:[]).filter(q=>q&&ok(q.c)).map((q,i)=>({id:'nb'+i, pt:1, t:String(q.t||''), c:[+q.c[0],+q.c[1]], n:1, pg:[]}));
-  return {ki, emd, cl, nb, memo:{}}; }
+  const cl={}; Object.keys(d.cl||{}).forEach(k=>{ if(!Array.isArray(d.cl[k])) return; cl[k]=d.cl[k].filter(b=>b&&Array.isArray(b.r)&&ok(b.c)).map((b,i)=>({id:k+'-'+i, t:'', c:[+b.c[0],+b.c[1]], n:cnt(b.n), pg:[[dec(b.r)]]})).filter(b=>b.n>0&&b.pg[0][0].length>=3); });
+  return {ki, emd, cl, memo:{}}; }
 function poiLoad(){ if(POI) return Promise.resolve(POI); if(POIP) return POIP;
   POIP=xLoad().then(()=>(X&&typeof X.poif==='string'&&/^data\/poi\.json\.gz\?v=[0-9a-f]+$/.test(X.poif)&&window.__loadGz)?window.__loadGz(X.poif):null)
     .then(d=>{ if(!d||!Array.isArray(d.cat)||!d.emd||typeof d.emd!=='object'){ POIP=null; return null; } POI=poiPrep(d); return POI; }).catch(()=>{ POIP=null; return null; }); return POIP; }
-// 그릴 것: 기피시설은 어느 단계에서나 낱개 · 나머지는 동(emd) 또는 밀집지(cl). 진하기는 가장 많은 곳 대비 비율 5단계
-function poiItems(lv){ const pt=POIK==='nimby', key=POIK+'|'+(pt?'pt':lv); if(POI.memo[key]) return POI.memo[key]; const i=POI.ki[POIK];
-  const it=(pt?POI.nb.map(f=>({f, n:1})):lv==='cl'?(POI.cl[POIK]||[]).map(f=>({f, n:f.n})):POI.emd.filter(f=>f.n[i]>0).map(f=>({f, n:f.n[i]}))).sort((a,b)=>b.n-a.n);
-  const mx=it.length?it[0].n:1, th=[.08,.2,.4,.65].map(p=>p*mx);   // v3.9.3 가장 많은 곳 대비 비율로 단계를 나눔(5분위로 나누면 동의 20%가 가장 진해져 몰린 곳이 묻힘)
-  it.forEach(d=>{ d.cls=pt?2:th.reduce((s,t)=>s+(d.n>=t?1:0),0); }); it.pt=pt; return POI.memo[key]=it; }
+// 그릴 것: 동(emd) 또는 밀집지(cl). 진하기는 가장 많은 곳 대비 비율 5단계(8·20·40·65%)
+function poiItems(lv){ const key=POIK+'|'+lv; if(POI.memo[key]) return POI.memo[key]; const i=POI.ki[POIK];
+  const it=(lv==='cl'?(POI.cl[POIK]||[]).map(f=>({f, n:f.n})):POI.emd.filter(f=>f.n[i]>0).map(f=>({f, n:f.n[i]}))).sort((a,b)=>b.n-a.n);
+  const mx=it.length?it[0].n:1, th=[.08,.2,.4,.65].map(p=>p*mx);
+  it.forEach(d=>{ d.cls=th.reduce((s,t)=>s+(d.n>=t?1:0),0); d.lab=!!d.f.t||d.n>1; }); return POI.memo[key]=it; }   // 밀집지 이름표는 2곳 이상일 때만(한 곳짜리는 점만)
 function poiBtn(){ document.querySelectorAll('.zpoi').forEach(b=>{ const on=b.dataset.k===POIK; b.setAttribute('aria-pressed',on?'true':'false'); b.style.background=on?POIC[POIK]:''; b.style.borderColor=on?POIC[POIK]:''; }); }
 function poiDraw(){ try{ if(NV) nvMarkers(); else if(proj) place(); }catch(e){ console.warn(e); } }
 function poiSet(k){ const on=POIK!==k&&POIC[k]!=null; POIK=on?k:null; poiBtn(); gcEv({path:'ui/poi-'+(on?k:'off'), title:'밀집 지도 '+(on?k:'끔'), event:true});
   if(!POIK){ poiDraw(); return; }
   poiLoad().then(d=>{ if(!d||d.ki[POIK]==null){ POIK=null; poiBtn(); } poiDraw(); }); }
 document.querySelectorAll('.zpoi').forEach(b=>b.onclick=()=>poiSet(b.dataset.k));
-const poiBox=d=>{ const tx=d.n.toLocaleString(), nm=d.f.t, pt=!!d.f.pt; return pt?[nm.length*12+16,13]:nm?[Math.max(tx.length*8,nm.length*10.5)+18,18]:[tx.length*8.5+18,13]; };
-const poiChip=d=>{ const nm=d.f.t, pt=!!d.f.pt; return pt?`<div class="npoi nb">${escH(nm)}</div>`:nm?`<div class="npoi dg" data-pz="${d.f.c[0]},${d.f.c[1]}"><small>${escH(nm)}</small>${d.n.toLocaleString()}</div>`:`<div class="npoi">${d.n.toLocaleString()}</div>`; };
+const poiBox=d=>{ const tx=d.n.toLocaleString(), nm=d.f.t; return nm?[Math.max(tx.length*8,nm.length*10.5)+18,18]:[tx.length*8.5+18,13]; };
+const poiChip=d=>{ const nm=d.f.t; return nm?`<div class="npoi dg" data-pz="${d.f.c[0]},${d.f.c[1]}"><small>${escH(nm)}</small>${d.n.toLocaleString()}</div>`:`<div class="npoi">${d.n.toLocaleString()}</div>`; };
 // 네이버 지도: 도형은 종류·단계가 바뀔 때만 다시 만듦
 function nvPoi(){ const lv=poiLv(), key=(POIK&&POI)?POIK+'|'+lv:null; if(nvPoi.__k===key) return; nvPoi.__k=key; NVPOI.forEach(q=>q.setMap(null)); NVPOI.length=0; if(!key) return;
-  const col=POIC[POIK], it=poiItems(lv);
-  it.forEach(d=>{ try{
-    if(it.pt){ const ct=new naver.maps.LatLng(d.f.c[0],d.f.c[1]);
-      NVPOI.push(new naver.maps.Circle({map:NV, center:ct, radius:1000, fillColor:col, fillOpacity:.12, strokeColor:col, strokeOpacity:.55, strokeWeight:1, clickable:false, zIndex:3}));
-      NVPOI.push(new naver.maps.Circle({map:NV, center:ct, radius:300, fillColor:col, fillOpacity:.3, strokeColor:col, strokeOpacity:.8, strokeWeight:1, clickable:false, zIndex:3})); return; }
-    d.f.pg.forEach(rs=>NVPOI.push(new naver.maps.Polygon({map:NV, paths:rs.map(r=>r.map(q=>new naver.maps.LatLng(q[0],q[1]))), fillColor:col, fillOpacity:POIOP[lv][d.cls], strokeColor:col, strokeOpacity:lv==='cl'?.9:.5, strokeWeight:1, clickable:false, zIndex:3}))); }catch(e){} }); }
+  const col=POIC[POIK];
+  poiItems(lv).forEach(d=>{ try{ d.f.pg.forEach(rs=>NVPOI.push(new naver.maps.Polygon({map:NV, paths:rs.map(r=>r.map(q=>new naver.maps.LatLng(q[0],q[1]))), fillColor:col, fillOpacity:POIOP[lv][d.cls], strokeColor:col, strokeOpacity:lv==='cl'?.9:.5, strokeWeight:1, clickable:false, zIndex:3}))); }catch(e){} }); }
 // 이름표: 많은 곳부터 놓고, 겹치면 적은 쪽을 숨김. 동 이름표를 누르면 그 동네의 밀집지 단계로 확대
 function nvPoiLab(prj,NG){ const out=[];
-  poiItems(poiLv()).forEach((d,j)=>{ const c=d.f.c, p=prj.fromCoordToOffset(new naver.maps.LatLng(c[0],c[1])), [w,h]=poiBox(d), bx=[p.x-w/2,p.y-h,p.x+w/2,p.y+h];
+  poiItems(poiLv()).forEach((d,j)=>{ if(!d.lab) return; const c=d.f.c, p=prj.fromCoordToOffset(new naver.maps.LatLng(c[0],c[1])), [w,h]=poiBox(d), bx=[p.x-w/2,p.y-h,p.x+w/2,p.y+h];
     if(NG.hit(bx)) return; NG.add(bx);
     out.push(`<div class="nmw nvp" style="transform:translate(${Math.round(p.x)}px,${Math.round(p.y)}px);z-index:${500-Math.min(j,400)}">${poiChip(d)}</div>`); });
   return out; }
 // 내장 지도(네이버 지도를 못 쓸 때)
 function d3Poi(){ if(NV||!proj) return; const lv=poiLv(), key=(POIK&&POI)?POIK+'|'+lv:null;
   if(d3Poi.__k!==key||d3Poi.__p!==proj){ d3Poi.__k=key; d3Poi.__p=proj; const it=key?poiItems(lv):[], col=key?POIC[POIK]:'#000';
-    const mpp=(()=>{ const a=proj([126.85,35.15]), b=proj([126.85+1000/91050,35.15]); return (b[0]-a[0])/1000; })();   // 내장 지도 1m의 길이
     gPoi.style('--pc',col); gPoiL.style('--pc',col); gLbl.style('display',key?'none':null);   // 켠 동안에는 배경 지명을 숨겨 개수와 겹치지 않게
-    gPoi.selectAll('path').data(it.pt?[]:it,d=>d.f.id).join('path').attr('d',d=>d.f.pg.map(rs=>pathOf(rs.map(r=>r.map(q=>[q[1],q[0]])),true)).join('')).style('fill-opacity',d=>POIOP[lv][d.cls]).style('stroke-opacity',lv==='cl'?.9:.5);
-    gPoi.selectAll('circle').data(it.pt?it.flatMap(d=>[[d,1000,.12],[d,300,.3]]):[]).join('circle').attr('cx',d=>proj([d[0].f.c[1],d[0].f.c[0]])[0]).attr('cy',d=>proj([d[0].f.c[1],d[0].f.c[0]])[1]).attr('r',d=>d[1]*mpp).style('fill-opacity',d=>d[2]).style('stroke-opacity',.6);
-    gPoiL.selectAll('g.pl').data(it,d=>d.f.id).join(e=>{ const g=e.append('g').attr('class','pl'); g.append('rect'); g.append('text').attr('class','nm'); g.append('text').attr('class','ct');
-        g.on('click',(ev,d)=>{ if(!d.f.t||d.f.pt) return; const [x,y]=proj([d.f.c[1],d.f.c[0]]); svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(5,K)).translate(-x,-y)); }); return g; })
-      .each(function(d){ const g=d3.select(this), nm=d.f.t, pt=!!d.f.pt, [w,hh]=poiBox(d), h=hh*2-(nm&&!pt?2:4); d.w=w; d.h=h;
-        g.attr('class','pl'+(pt?' nb':nm?' dg':'')); g.select('rect').attr('x',-w/2).attr('y',-h/2).attr('width',w).attr('height',h).attr('rx',pt||nm?8:11);
-        g.select('.nm').text(pt?'':nm).attr('y',-3).attr('display',nm&&!pt?null:'none'); g.select('.ct').text(pt?nm:d.n.toLocaleString()).attr('y',nm&&!pt?12:4.5); });
+    gPoi.selectAll('path').data(it,d=>d.f.id).join('path').attr('d',d=>d.f.pg.map(rs=>pathOf(rs.map(r=>r.map(q=>[q[1],q[0]])),true)).join('')).style('fill-opacity',d=>POIOP[lv][d.cls]).style('stroke-opacity',lv==='cl'?.9:.5);
+    gPoiL.selectAll('g.pl').data(it.filter(d=>d.lab),d=>d.f.id).join(e=>{ const g=e.append('g').attr('class','pl'); g.append('rect'); g.append('text').attr('class','nm'); g.append('text').attr('class','ct');
+        g.on('click',(ev,d)=>{ if(!d.f.t) return; const [x,y]=proj([d.f.c[1],d.f.c[0]]); svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(5,K)).translate(-x,-y)); }); return g; })
+      .each(function(d){ const g=d3.select(this), nm=d.f.t, [w,hh]=poiBox(d), h=hh*2-(nm?2:4); d.w=w; d.h=h;
+        g.attr('class','pl'+(nm?' dg':'')); g.select('rect').attr('x',-w/2).attr('y',-h/2).attr('width',w).attr('height',h).attr('rx',nm?8:11);
+        g.select('.nm').text(nm).attr('y',-3).attr('display',nm?null:'none'); g.select('.ct').text(d.n.toLocaleString()).attr('y',nm?12:4.5); });
   }
   if(!key) return;
-  gPoi.selectAll('path,circle').style('stroke-width',1/K+'px');
+  gPoi.selectAll('path').style('stroke-width',1/K+'px');
   const t=d3.zoomTransform(svg.node()), G=boxGrid(), show=new Set();
   gPoiL.selectAll('g.pl').data().forEach(d=>{ const [px,py]=proj([d.f.c[1],d.f.c[0]]), x=t.applyX(px), y=t.applyY(py); if(x<-40||y<-20||x>W+40||y>H+20) return; const b=[x-d.w/2,y-d.h/2,x+d.w/2,y+d.h/2]; if(G.hit(b)) return; G.add(b); show.add(d.f.id); });
   gPoiL.selectAll('g.pl').attr('display',d=>show.has(d.f.id)?null:'none').attr('transform',d=>{ const [x,y]=proj([d.f.c[1],d.f.c[0]]); return `translate(${x},${y}) scale(${1/K})`; }); }

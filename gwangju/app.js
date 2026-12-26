@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.9.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.9.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -747,7 +747,7 @@ function d3View(){ if (NV || !proj) return; const tr=d3.zoomTransform(svg.node()
    넓게 볼 때(네이버 지도 12단계까지) 행정동별 개수, 확대하면 밀집지(서로 가까운 곳끼리 이어 붙인 덩어리)별 개수. 드문드문한 곳은 그리지 않음.
    종류마다 색이 다르고, 개수가 많을수록 5단계로 진하게. 기피시설은 수가 적어 낱개(반경 300m·1km 원). 자료는 버튼을 처음 누를 때 받음(data/poi.json.gz). 등급·점수와 무관 */
 let POI=null, POIP=null, POIK=null; const NVPOI=[];
-const POIC={aca:'#6741d9', brand:'#d9480f', hosp:'#0b7285', phar:'#2b8a3e', conv:'#1864ab', harm:'#c92a2a', nimby:'#7c4a1e', old:'#495057'}, POIOP=[.12,.26,.42,.6,.78];
+const POIC={aca:'#6741d9', brand:'#d9480f', hosp:'#0b7285', phar:'#2b8a3e', conv:'#1864ab', harm:'#c92a2a', nimby:'#7c4a1e', old:'#495057'}, POIOP={emd:[.1,.22,.36,.52,.7], cl:[.2,.34,.48,.64,.8]};   // 진하기 5단계: 동은 지도 글자가 비치게 조금 옅게, 밀집지는 작아서 조금 진하게
 const gPoi=gRoot.insert('g','.olg').attr('class','poig'), gPoiL=gRoot.append('g').attr('class','poig');   // 칠은 아래, 개수 이름표는 맨 위
 const poiLv=()=>NV?(NV.getZoom()>=13?'cl':'emd'):(K>=3?'cl':'emd');
 function poiPrep(d){
@@ -762,10 +762,10 @@ function poiPrep(d){
 function poiLoad(){ if(POI) return Promise.resolve(POI); if(POIP) return POIP;
   POIP=xLoad().then(()=>(X&&typeof X.poif==='string'&&/^data\/poi\.json\.gz\?v=[0-9a-f]+$/.test(X.poif)&&window.__loadGz)?window.__loadGz(X.poif):null)
     .then(d=>{ if(!d||!Array.isArray(d.cat)||!d.emd||typeof d.emd!=='object'){ POIP=null; return null; } POI=poiPrep(d); return POI; }).catch(()=>{ POIP=null; return null; }); return POIP; }
-// 그릴 것: 기피시설은 어느 단계에서나 낱개 · 나머지는 동(emd) 또는 밀집지(cl). 진하기는 개수의 5분위(같은 개수는 같은 단계)
+// 그릴 것: 기피시설은 어느 단계에서나 낱개 · 나머지는 동(emd) 또는 밀집지(cl). 진하기는 가장 많은 곳 대비 비율 5단계
 function poiItems(lv){ const pt=POIK==='nimby', key=POIK+'|'+(pt?'pt':lv); if(POI.memo[key]) return POI.memo[key]; const i=POI.ki[POIK];
   const it=(pt?POI.nb.map(f=>({f, n:1})):lv==='cl'?(POI.cl[POIK]||[]).map(f=>({f, n:f.n})):POI.emd.filter(f=>f.n[i]>0).map(f=>({f, n:f.n[i]}))).sort((a,b)=>b.n-a.n);
-  const v=it.map(d=>d.n).reverse(), q=p=>v.length?v[Math.floor(p*(v.length-1))]:0, th=[q(.2),q(.4),q(.6),q(.8)];
+  const mx=it.length?it[0].n:1, th=[.08,.2,.4,.65].map(p=>p*mx);   // v3.9.3 가장 많은 곳 대비 비율로 단계를 나눔(5분위로 나누면 동의 20%가 가장 진해져 몰린 곳이 묻힘)
   it.forEach(d=>{ d.cls=pt?2:th.reduce((s,t)=>s+(d.n>=t?1:0),0); }); it.pt=pt; return POI.memo[key]=it; }
 function poiBtn(){ document.querySelectorAll('.zpoi').forEach(b=>{ const on=b.dataset.k===POIK; b.setAttribute('aria-pressed',on?'true':'false'); b.style.background=on?POIC[POIK]:''; b.style.borderColor=on?POIC[POIK]:''; }); }
 function poiDraw(){ try{ if(NV) nvMarkers(); else if(proj) place(); }catch(e){ console.warn(e); } }
@@ -782,7 +782,7 @@ function nvPoi(){ const lv=poiLv(), key=(POIK&&POI)?POIK+'|'+lv:null; if(nvPoi._
     if(it.pt){ const ct=new naver.maps.LatLng(d.f.c[0],d.f.c[1]);
       NVPOI.push(new naver.maps.Circle({map:NV, center:ct, radius:1000, fillColor:col, fillOpacity:.12, strokeColor:col, strokeOpacity:.55, strokeWeight:1, clickable:false, zIndex:3}));
       NVPOI.push(new naver.maps.Circle({map:NV, center:ct, radius:300, fillColor:col, fillOpacity:.3, strokeColor:col, strokeOpacity:.8, strokeWeight:1, clickable:false, zIndex:3})); return; }
-    d.f.pg.forEach(rs=>NVPOI.push(new naver.maps.Polygon({map:NV, paths:rs.map(r=>r.map(q=>new naver.maps.LatLng(q[0],q[1]))), fillColor:col, fillOpacity:POIOP[d.cls], strokeColor:col, strokeOpacity:lv==='cl'?.9:.5, strokeWeight:1, clickable:false, zIndex:3}))); }catch(e){} }); }
+    d.f.pg.forEach(rs=>NVPOI.push(new naver.maps.Polygon({map:NV, paths:rs.map(r=>r.map(q=>new naver.maps.LatLng(q[0],q[1]))), fillColor:col, fillOpacity:POIOP[lv][d.cls], strokeColor:col, strokeOpacity:lv==='cl'?.9:.5, strokeWeight:1, clickable:false, zIndex:3}))); }catch(e){} }); }
 // 이름표: 많은 곳부터 놓고, 겹치면 적은 쪽을 숨김. 동 이름표를 누르면 그 동네의 밀집지 단계로 확대
 function nvPoiLab(prj,NG){ const out=[];
   poiItems(poiLv()).forEach((d,j)=>{ const c=d.f.c, p=prj.fromCoordToOffset(new naver.maps.LatLng(c[0],c[1])), [w,h]=poiBox(d), bx=[p.x-w/2,p.y-h,p.x+w/2,p.y+h];
@@ -794,7 +794,7 @@ function d3Poi(){ if(NV||!proj) return; const lv=poiLv(), key=(POIK&&POI)?POIK+'
   if(d3Poi.__k!==key||d3Poi.__p!==proj){ d3Poi.__k=key; d3Poi.__p=proj; const it=key?poiItems(lv):[], col=key?POIC[POIK]:'#000';
     const mpp=(()=>{ const a=proj([126.85,35.15]), b=proj([126.85+1000/91050,35.15]); return (b[0]-a[0])/1000; })();   // 내장 지도 1m의 길이
     gPoi.style('--pc',col); gPoiL.style('--pc',col); gLbl.style('display',key?'none':null);   // 켠 동안에는 배경 지명을 숨겨 개수와 겹치지 않게
-    gPoi.selectAll('path').data(it.pt?[]:it,d=>d.f.id).join('path').attr('d',d=>d.f.pg.map(rs=>pathOf(rs.map(r=>r.map(q=>[q[1],q[0]])),true)).join('')).style('fill-opacity',d=>POIOP[d.cls]).style('stroke-opacity',lv==='cl'?.9:.5);
+    gPoi.selectAll('path').data(it.pt?[]:it,d=>d.f.id).join('path').attr('d',d=>d.f.pg.map(rs=>pathOf(rs.map(r=>r.map(q=>[q[1],q[0]])),true)).join('')).style('fill-opacity',d=>POIOP[lv][d.cls]).style('stroke-opacity',lv==='cl'?.9:.5);
     gPoi.selectAll('circle').data(it.pt?it.flatMap(d=>[[d,1000,.12],[d,300,.3]]):[]).join('circle').attr('cx',d=>proj([d[0].f.c[1],d[0].f.c[0]])[0]).attr('cy',d=>proj([d[0].f.c[1],d[0].f.c[0]])[1]).attr('r',d=>d[1]*mpp).style('fill-opacity',d=>d[2]).style('stroke-opacity',.6);
     gPoiL.selectAll('g.pl').data(it,d=>d.f.id).join(e=>{ const g=e.append('g').attr('class','pl'); g.append('rect'); g.append('text').attr('class','nm'); g.append('text').attr('class','ct');
         g.on('click',(ev,d)=>{ if(!d.f.t||d.f.pt) return; const [x,y]=proj([d.f.c[1],d.f.c[0]]); svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(5,K)).translate(-x,-y)); }); return g; })

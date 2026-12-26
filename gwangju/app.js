@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.9.0';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.9.1';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -2184,7 +2184,7 @@ function nvInit(){
   NvLayer.prototype=new naver.maps.OverlayView();
   NvLayer.prototype.onAdd=function(){ this.getPanes().overlayImage.appendChild(this.el);
     const h=e=>{ const t=e.target.closest('[data-cid]'); if(t){ e.stopPropagation(); if(e.type==='click') select(t.dataset.cid); return; }
-      const q=e.target.closest('[data-pz]'); if(q){ e.stopPropagation(); const a=q.dataset.pz.split(','); if(isFinite(+a[0])&&isFinite(+a[1])) NV.morph(new naver.maps.LatLng(+a[0],+a[1]),14); } };   // v3.9.0 밀집 지도의 동 이름표 → 그 동네 구역 단계로
+      const q=e.target.closest('[data-pz]'); if(q){ e.stopPropagation(); const a=q.dataset.pz.split(','); if(isFinite(+a[0])&&isFinite(+a[1])){ window.NVKEEP=1; NV.morph(new naver.maps.LatLng(+a[0],+a[1]),14); } } };   // v3.9.0 밀집 지도의 동 이름표 → 그 동네 구역 단계로
     this.el.addEventListener('click',h); this.el.addEventListener('mousedown',e=>{ if(e.target.closest('[data-cid],[data-pz]')) e.stopPropagation(); }); };
   NvLayer.prototype.draw=function(){ const z=NV.getZoom(); if (this.__z!==z){ this.__z=z; nvMarkers(); } };
   NvLayer.prototype.onRemove=function(){ this.el.remove(); };
@@ -2221,7 +2221,7 @@ function nvMarkers(){
       // v1.2.6 연구원(치평동 알약이 안 보임): 겹치면 숨기기 전에 위·아래·옆으로 비켜 봄
       let q=null, off=[0,0]; for (const [ox,oy] of (lv==='gu'?[[0,0]]:[[0,0],[0,-40],[0,40],[-w*.7,0],[w*.7,0],[0,-80],[0,80]])){ const t=[p.x-w/2+ox,p.y-19+oy,p.x+w/2+ox,p.y+19+oy]; if(!hit0(t)){ q=t; off=[ox,oy]; break; } }
       if (!q && lv==='gu') q=[p.x-w/2,p.y-19,p.x+w/2,p.y+19];   // v1.2.9 연구원(첫 화면에 동구 없음): 구 알약 5개는 겹쳐도 모두 표시(v1.2.6에서 숨겨지던 오류)
-      if (!q) return; bx.push(q); let m=NVD.get(lv+d.k); if(!m){ m=new naver.maps.Marker({position:new naver.maps.LatLng(d.lat,d.lon), icon:{content:'<div></div>',anchor:new naver.maps.Point(0,0)}}); naver.maps.Event.addListener(m,'click',()=>{ const h=hotspot(d); NV.morph(new naver.maps.LatLng(h[0],h[1]), lv==='gu'?NGZ+1:NDZ+1); }); NVD.set(lv+d.k,m); }
+      if (!q) return; bx.push(q); let m=NVD.get(lv+d.k); if(!m){ m=new naver.maps.Marker({position:new naver.maps.LatLng(d.lat,d.lon), icon:{content:'<div></div>',anchor:new naver.maps.Point(0,0)}}); naver.maps.Event.addListener(m,'click',()=>{ const h=hotspot(d); window.NVKEEP=1; NV.morph(new naver.maps.LatLng(h[0],h[1]), lv==='gu'?NGZ+1:NDZ+1); }); NVD.set(lv+d.k,m); }
       const gr=clamp(Math.round(d.g),1,9);
       m.setPosition(new naver.maps.LatLng(d.lat,d.lon));
       m.setIcon({content:`<div class="ndg" style="background:${gCol(gr)};color:${gInk(gr)}"><b>${d.k}</b><span>${aggLab(d)}</span></div>`, anchor:new naver.maps.Point(-off[0],-off[1])});

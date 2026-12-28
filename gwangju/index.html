@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index, follow">
-<link rel="preload" href="data/core.json.gz?v=c7087084" as="fetch" crossorigin><link rel="preload" href="app.js?v=15f16592" as="script">
+<link rel="preload" href="data/core.json.gz?v=1c9c1073" as="fetch" crossorigin><link rel="preload" href="app.js?v=8f1d6de1" as="script">
 <link rel="canonical" href="https://ipji-lab.github.io/gwangju/">
 <meta name="google-site-verification" content="W7X8oWOBK4eOD9CdWlsn_8TbgvSc-OKCMx9o-1Y6xIE">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -12,14 +12,14 @@
 <meta name="description" content="방구석 연구원이 소개하는 AI 기반 광주 아파트 입지분석 서비스">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="우리동네 입지분석">
-<meta property="og:title" content="우리동네 입지분석(광주) v3.9.5">
+<meta property="og:title" content="우리동네 입지분석(광주) v3.9.6">
 <meta property="og:description" content="방구석 연구원이 소개하는 AI 기반 광주 아파트 입지분석 서비스">
 <meta property="og:image" content="https://ipji-lab.github.io/gwangju/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<title>우리동네 입지분석(광주) v3.9.5</title>
+<title>우리동네 입지분석(광주) v3.9.6</title>
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -221,7 +221,7 @@ header.top{display:flex;align-items:center;gap:10px;padding-block:8px;background
 .catsep{font-size:11.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
 .mapctl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:12px;display:grid;gap:6px;z-index:5}
 .mapctl button{width:38px;height:38px;border:1px solid var(--line);background:var(--surface);border-radius:10px;cursor:pointer;font-size:17px;box-shadow:var(--shadow);padding:0}
-/* 밀집 지도 버튼(v3.9.4 연구원 ’26.12.26 '한 줄로'): 세로 한 줄 8개. 좋은 것(학원·상권·편의·병원·소아·약국)과 꺼리는 것(유해·노후, 글자 붉은색). 켜면 그 종류의 색으로 채움(색은 화면 코드 POIC).
+/* 밀집 지도 버튼(v3.9.4 연구원 ’26.12.26 '한 줄로'): 세로 한 줄 9개(v3.9.6 나이). 좋은 것(학원·상권·편의·병원·소아·약국)과 꺼리는 것(유해·노후, 글자 붉은색), 나이. 켜면 그 종류의 색으로 채움(색은 화면 코드 POIC).
    휴대폰에서는 버튼을 낮춤(30px, 화면 높이 640px 이하는 25px) */
 @media (max-width:900px){ .mapctl{gap:5px} .mapctl .zpoi{height:30px} }
 @media (max-width:900px) and (max-height:640px){ .mapctl{gap:3px} .mapctl .zpoi{height:25px} }
@@ -233,6 +233,31 @@ header.top{display:flex;align-items:center;gap:10px;padding-block:8px;background
 .npoi small{display:block;font-size:10px;font-weight:600;color:#4e5968;margin-bottom:-1px}
 .poig path{fill:var(--pc,#6741d9);stroke:var(--pc,#6741d9);stroke-linejoin:round;pointer-events:none} .poig g.pl rect{fill:var(--pc,#6741d9);stroke:#fff;stroke-width:1.5px} .poig g.pl text{font-size:13px;font-weight:800;fill:#fff;text-anchor:middle}
 .poig g.pl.dg{cursor:pointer} .poig g.pl.dg rect{fill:rgba(255,255,255,.95);stroke:var(--pc,#6741d9)} .poig g.pl.dg text{fill:var(--pc,#6741d9)} .poig g.pl text.nm{font-size:10px;font-weight:600;fill:#4e5968}
+/* v3.9.6 나이(연구원 ’26.12.28): 나잇대 띠(지도 왼쪽 위 — 버튼 옆에 두면 지도 한가운데를 가림)와 동을 눌렀을 때의 상자. 띠 높이는 오른쪽 버튼과 같게 */
+:root{--agec:#3b5bdb;--aget:#3b5bdb;--ageb:#d3d8de}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--aget:#91a7ff;--ageb:#4a525c}}
+:root[data-theme="dark"]{--aget:#91a7ff;--ageb:#4a525c}
+.agestrip{position:absolute;left:34px;top:12px;z-index:5;display:flex;gap:1px;padding:3px;height:38px;box-sizing:border-box;background:var(--surface);border-radius:12px;box-shadow:var(--shadow)}
+.agestrip[hidden],.agecard[hidden]{display:none}
+.agestrip button{position:relative;width:40px;height:100%;border:0;padding:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.agestrip button[aria-pressed="true"]{background:var(--agec);color:#fff}
+.agestrip button::after{content:"";position:absolute;inset:-7px 0}
+@media (max-width:900px){ .agestrip{left:max(12px,env(safe-area-inset-left,0px));height:30px} .agestrip button{width:35px} }
+@media (max-width:359px){ .agestrip button{width:29px;font-size:11px} }
+@media (max-width:900px) and (max-height:640px){ .agestrip{height:25px} }
+.agecard{position:absolute;left:0;top:0;width:232px;box-sizing:border-box;padding:10px 12px 9px;background:var(--surface);color:var(--ink);border-radius:14px;box-shadow:0 4px 18px rgba(0,27,55,.24);z-index:6;pointer-events:auto;cursor:default;text-align:left;white-space:normal;font-size:12px;font-weight:400;line-height:1.35}
+.agecard::after{content:"";position:absolute;left:var(--tip,109px);bottom:-6px;width:14px;height:14px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.agecard.agbl::after{bottom:auto;top:-6px}
+.agecard .agh{position:relative;display:flex;align-items:center;gap:6px} .agecard .agh b{font-size:14px;font-weight:800} .agecard .agh span{flex:1;font-size:11.5px;color:var(--muted)}
+.agecard .agx{position:relative;width:24px;height:24px;margin:-4px -6px -4px 0;border:0;padding:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;line-height:1;cursor:pointer} .agecard .agx::after{content:"";position:absolute;inset:-10px}
+.agecard .agv{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:3px;font-size:12.5px;white-space:nowrap} .agecard .agv b{font-weight:700;color:var(--aget)} .agecard .agv i{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted)}
+.agecard .agb{position:relative;display:flex;gap:5px;height:80px;margin-top:4px} .agecard .agb div{flex:1;position:relative}
+.agecard .agb i{position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0;background:var(--ageb)} .agecard .agb .on i{background:var(--agec)}
+.agecard .agb u{position:absolute;left:-2px;right:-2px;height:0;border-top:2px solid var(--ink)}
+.agecard .agb em{position:absolute;left:-4px;right:-4px;text-align:center;font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted)} .agecard .agb .on em{color:var(--aget)}
+.agecard .aga{position:relative;display:flex;gap:5px;margin-top:4px} .agecard .aga span{flex:1;text-align:center;font-size:10px;color:var(--muted);white-space:nowrap} .agecard .aga .on{color:var(--aget);font-weight:700}
+.agecard p{position:relative;margin:5px 0 0;font-size:10.5px;color:var(--muted);white-space:nowrap} .agecard p b{font-weight:700;color:var(--aget)}
+.npoi.dg.on{outline:2.5px solid #191f28} .poig g.pl.on rect{stroke:#191f28;stroke-width:2.5px} .poig path.sel{stroke:#191f28} .poig.agep path{pointer-events:auto;cursor:pointer}
 .legend{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:11.5px;display:flex;gap:10px;flex-wrap:wrap;z-index:4;max-width:calc(100% - 24px)}
 .lg{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .sw{width:10px;height:10px;border-radius:3px}
@@ -1328,8 +1353,10 @@ table.t.cmp td.best .cbar{background:linear-gradient(90deg,var(--accent) var(--w
       <div class="attrib" id="attrib">배경 © OpenStreetMap contributors · 경계: 행정안전부</div>
       <div class="banner" id="banner" hidden></div>
       <div class="mapctl">
-        <button class="zpoi" data-k="aca" aria-pressed="false" aria-label="학원 밀집 지도">학원</button><button class="zpoi" data-k="brand" aria-pressed="false" aria-label="상권(프랜차이즈 지점) 밀집 지도">상권</button><button class="zpoi" data-k="conv" aria-pressed="false" aria-label="편의시설 밀집 지도">편의</button><button class="zpoi" data-k="hosp" aria-pressed="false" aria-label="병·의원 밀집 지도">병원</button><button class="zpoi" data-k="ped" aria-pressed="false" aria-label="소아청소년과 의원 지도">소아</button><button class="zpoi" data-k="phar" aria-pressed="false" aria-label="약국 밀집 지도">약국</button><button class="zpoi neg" data-k="harm" aria-pressed="false" aria-label="청소년 유해업소 밀집 지도">유해</button><button class="zpoi neg" data-k="old" aria-pressed="false" aria-label="노후 저층 주거 밀집 지도">노후</button>
+        <button class="zpoi" data-k="aca" aria-pressed="false" aria-label="학원 밀집 지도">학원</button><button class="zpoi" data-k="brand" aria-pressed="false" aria-label="상권(프랜차이즈 지점) 밀집 지도">상권</button><button class="zpoi" data-k="conv" aria-pressed="false" aria-label="편의시설 밀집 지도">편의</button><button class="zpoi" data-k="hosp" aria-pressed="false" aria-label="병·의원 밀집 지도">병원</button><button class="zpoi" data-k="ped" aria-pressed="false" aria-label="소아청소년과 의원 지도">소아</button><button class="zpoi" data-k="phar" aria-pressed="false" aria-label="약국 밀집 지도">약국</button><button class="zpoi neg" data-k="harm" aria-pressed="false" aria-label="청소년 유해업소 밀집 지도">유해</button><button class="zpoi neg" data-k="old" aria-pressed="false" aria-label="노후 저층 주거 밀집 지도">노후</button><button class="zpoi" data-k="age" aria-pressed="false" aria-label="동네 나잇대 지도">나이</button>
       </div>
+      <div class="agestrip" id="ageStrip" role="group" aria-label="나잇대" hidden><button type="button" data-b="0" aria-pressed="false" aria-label="10대 미만">~9</button><button type="button" data-b="1" aria-pressed="false">10대</button><button type="button" data-b="2" aria-pressed="false">20대</button><button type="button" data-b="3" aria-pressed="false">30대</button><button type="button" data-b="4" aria-pressed="false">40대</button><button type="button" data-b="5" aria-pressed="false">50대</button><button type="button" data-b="6" aria-pressed="false">60대</button><button type="button" data-b="7" aria-pressed="false" aria-label="70대 이상">70~</button></div>
+      <div class="agecard" id="ageCard" hidden></div>
       <div class="legend" id="legend" title="눌러서 접기·펼치기"><span class="lg lgt" id="lgt">범례 ▾</span><span class="lg"><span class="sw" style="background:#1b64da"></span>1</span><span class="lg"><span class="sw" style="background:#3182f6"></span>2</span><span class="lg"><span class="sw" style="background:#4ca3f7"></span>3</span><span class="lg"><span class="sw" style="background:#2fb5a6"></span>4</span><span class="lg"><span class="sw" style="background:#5cc27a"></span>5</span><span class="lg"><span class="sw" style="background:#f2c94c"></span>6</span><span class="lg"><span class="sw" style="background:#f2994a"></span>7</span><span class="lg"><span class="sw" style="background:#eb6c4b"></span>8</span><span class="lg"><span class="sw" style="background:#e5384a"></span>9</span><span class="lg"><span class="sw" style="background:#fff;border:1.5px dashed #3182f6"></span>입주예정</span></div>
     </div>
     <aside class="side" id="side">
@@ -1385,7 +1412,7 @@ table.t.cmp td.best .cbar{background:linear-gradient(90deg,var(--accent) var(--w
 <script>
 /* 자료 불러오기(압축 해제) → 화면 코드 실행. 단지 상세는 누를 때 그 묶음만 불러옴 */
 (function(){
-  var CORE="data/core.json.gz?v=c7087084", DET=["data/d00.json.gz?v=f8770eda", "data/d01.json.gz?v=6fe12146", "data/d02.json.gz?v=3383570b", "data/d03.json.gz?v=00de9d48", "data/d04.json.gz?v=2b104aad", "data/d05.json.gz?v=8defa803", "data/d06.json.gz?v=5a977944", "data/d07.json.gz?v=1ecc90e8", "data/d08.json.gz?v=80449109", "data/d09.json.gz?v=aca6ef40", "data/d10.json.gz?v=0ebf4d66", "data/d11.json.gz?v=3d043fe0", "data/d12.json.gz?v=f3ecbd96", "data/d13.json.gz?v=da134f76", "data/d14.json.gz?v=87e210a7", "data/d15.json.gz?v=59715bbe"], APP="app.js?v=15f16592", DASHF="data/rt/trend.json.gz?v=25017622", TXF="data/rt/tx.json.gz?v=19f01bd9", XF="data/x.json.gz?v=3233c3aa", SNM={"수창초":"광주수창초","동신중":"광주동신중","광천초":"광주광천초","봉주초":"광주봉주초","경신중":"광주경신중","문화초":"광주문화초","동명중":"광주동명중","서초":"광주서초","서석고":"광주서석고","동성고":"광주동성고","효광중":"광주효광중","송원중":"광주송원중","인성고":"광주인성고","대성초":"광주대성초","서광중":"광주서광중","용산초":"광주용산초","화정중":"광주화정중","풍향초":"광주풍향초","화정초":"광주화정초","극락초":"광주극락초","농성초":"광주농성초","동신여고":"광주동신여고","서석중":"광주서석중","중앙초":"광주중앙초","동산초":"광주동산초","양동초":"광주양동초","동성중":"광주동성중","중흥초":"광주중흥초","동운초":"광주동운초","수피아여고":"광주수피아여고","진흥중":"광주진흥중","백운초":"광주백운초","동신여중":"광주동신여중","북성중":"광주북성중","남초":"광주남초","숭일중":"광주숭일중","동성여중":"광주동성여중","진흥고":"광주진흥고","학운초":"광주학운초","동신고":"광주동신고","장원초":"광주장원초","우산초":"광주우산초","충장중":"광주충장중","대동고":"광주대동고","효동초":"광주효동초","제일고":"광주제일고","제석초":"광주제석초","용봉초":"광주용봉초","학강초":"광주학강초","효덕초":"광주효덕초","경신여고":"광주경신여고","무진중":"광주무진중","계림초":"광주계림초","숭일고":"광주숭일고","방림초":"광주방림초","운암초":"광주운암초","양산초":"광주양산초","서산초":"광주서산초","서림초":"광주서림초","상무초":"광주상무초","수피아여중":"광주수피아여중","월산초":"광주월산초","서석초":"광주서석초","산수초":"광주산수초","석산고":"광주석산고"};   /* XF = 부가 자료 · SNM = 학교 정식 이름표(줄임 → 정식). 둘 다 ops/aux_build.py 가 채움 */
+  var CORE="data/core.json.gz?v=1c9c1073", DET=["data/d00.json.gz?v=abb0b036", "data/d01.json.gz?v=4f5424f1", "data/d02.json.gz?v=3400a6cd", "data/d03.json.gz?v=6a85ecbd", "data/d04.json.gz?v=e0977306", "data/d05.json.gz?v=81ee2193", "data/d06.json.gz?v=67dcbd72", "data/d07.json.gz?v=2067516b", "data/d08.json.gz?v=1e6f8c54", "data/d09.json.gz?v=61dedb5f", "data/d10.json.gz?v=822b8eaf", "data/d11.json.gz?v=1bc5aa2e", "data/d12.json.gz?v=10d07c4c", "data/d13.json.gz?v=158846ad", "data/d14.json.gz?v=0e14495b", "data/d15.json.gz?v=658fb657"], APP="app.js?v=8f1d6de1", DASHF="data/rt/trend.json.gz?v=ad840e0f", TXF="data/rt/tx.json.gz?v=2b5f1f83", XF="data/x.json.gz?v=3c86fa81", SNM={"수창초":"광주수창초","동신중":"광주동신중","광천초":"광주광천초","봉주초":"광주봉주초","경신중":"광주경신중","문화초":"광주문화초","동명중":"광주동명중","서초":"광주서초","서석고":"광주서석고","동성고":"광주동성고","효광중":"광주효광중","송원중":"광주송원중","인성고":"광주인성고","대성초":"광주대성초","서광중":"광주서광중","용산초":"광주용산초","화정중":"광주화정중","풍향초":"광주풍향초","화정초":"광주화정초","극락초":"광주극락초","농성초":"광주농성초","동신여고":"광주동신여고","서석중":"광주서석중","중앙초":"광주중앙초","동산초":"광주동산초","양동초":"광주양동초","동성중":"광주동성중","중흥초":"광주중흥초","동운초":"광주동운초","수피아여고":"광주수피아여고","진흥중":"광주진흥중","백운초":"광주백운초","동신여중":"광주동신여중","북성중":"광주북성중","남초":"광주남초","숭일중":"광주숭일중","동성여중":"광주동성여중","진흥고":"광주진흥고","학운초":"광주학운초","동신고":"광주동신고","장원초":"광주장원초","우산초":"광주우산초","충장중":"광주충장중","대동고":"광주대동고","효동초":"광주효동초","제일고":"광주제일고","제석초":"광주제석초","용봉초":"광주용봉초","학강초":"광주학강초","효덕초":"광주효덕초","경신여고":"광주경신여고","무진중":"광주무진중","계림초":"광주계림초","숭일고":"광주숭일고","방림초":"광주방림초","운암초":"광주운암초","양산초":"광주양산초","서산초":"광주서산초","서림초":"광주서림초","상무초":"광주상무초","수피아여중":"광주수피아여중","월산초":"광주월산초","서석초":"광주서석초","산수초":"광주산수초","석산고":"광주석산고"};   /* XF = 부가 자료 · SNM = 학교 정식 이름표(줄임 → 정식). 둘 다 ops/aux_build.py 가 채움 */
   function ff(){ return window.fflate ? Promise.resolve(window.fflate) : new Promise(function(ok,no){ var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js'; s.integrity='sha384-DT0Ls0mO7JmjTnT+oBuMhEJzYJO1zUqzuuMXNdnOmOQRIpN2BgSjvBV/j50NngIT'; s.crossOrigin='anonymous'; s.onload=function(){ok(window.fflate)}; s.onerror=no; document.head.appendChild(s); }); }
   function gunzip(buf){
     if (window.DecompressionStream) return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();

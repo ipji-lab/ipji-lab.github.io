@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.9.5';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.9.6';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -485,10 +485,10 @@ const HINT = {   // v1.1.3 연구원: 태그를 누르면 뜻을 보여 줌(엔�
   liq:['거래 활발','거래 활발도 점수가 10점 만점에 8점 이상인 단지입니다. 최근 2년 매매가 광주 평균보다 많아 사고팔기 쉬운 편입니다.','국토교통부 실거래가 기준입니다.'],
   rent:['임대','분양형태가 임대인 단지입니다. 매매 대상이 아니라 거래 활발도는 0점이고, 4점을 감점하며 등급은 최고 4등급입니다.','K-apt 분양형태 기준입니다.'],
   mixr:['임대 혼합','분양 세대와 임대 세대가 함께 있는 단지입니다.','K-apt 분양형태(혼합) 또는 공식 자료(광주시 아파트 현황·LH·공무원연금공단)로 임대 세대가 확인된 단지입니다.'],
-  agekid:['어린이 많은 동네','이 단지가 속한 법정동의 0~9세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
-  ageteen:['10대 많은 동네','이 단지가 속한 법정동의 10~19세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
-  ageyoung:['청년 많은 동네','이 단지가 속한 법정동의 20~39세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
-  ageold:['어르신 많은 동네','이 단지가 속한 법정동의 70세 이상 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 법정동별 연령별 주민등록 인구(매달 갱신)'],
+  agekid:['어린이 많은 동네','이 단지가 속한 행정동의 0~9세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  ageteen:['10대 많은 동네','이 단지가 속한 행정동의 10~19세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  ageyoung:['청년 많은 동네','이 단지가 속한 행정동의 20~39세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  ageold:['어르신 많은 동네','이 단지가 속한 행정동의 70세 이상 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
   wideb:['광폭 발코니','발코니 폭이 기준(1.5m)보다 넓은 단지입니다. 건축물대장에 발코니 초과 면적이 1평(3.3㎡) 이상 적힌 2001년 이후 허가 단지만 표시합니다.','건축물대장 전유공용면적 기준입니다.'],
   lowdata:['자료 부족','평가 항목의 20% 넘게 자료가 없는 단지입니다. 새 택지의 초기 입주 단지처럼 주변 학교·교통 자료가 아직 없는 경우이며, 자료가 채워지면 등급이 달라질 수 있습니다.',''],
   pre:['입주 초기(대장 반영 전)','입주가 시작됐지만 건축물대장·공동주택관리정보에 아직 올라오지 않은 단지입니다. 세대수·동수는 청약 공고·시공사·보도 자료 기준이고, 주차·용적률·평형은 자료가 올라오면 채웁니다. 실거래가 쌓이기 전이라 등급이 바뀔 수 있습니다.','청약홈 분양정보 · 시공사·보도 자료(입주 시작 월) 기준입니다.'],
@@ -595,6 +595,7 @@ function drawMap(){
   g.select('text').text(d=>d.t).attr('x',d=>d.icon?7:0).attr('text-anchor',d=>d.icon?'start':'middle').attr('dominant-baseline','central');
   zoom=d3.zoom().scaleExtent([.8,16]).on('zoom',e=>{ gRoot.attr('transform',e.transform); const k=e.transform.k; if (k!==K){ K=k; gOl.selectAll('.ol').style('stroke-width',2.4/K+'px'); gOl.selectAll('circle.ol').attr('r',26/K); } moveBase(e.transform); clearTimeout(PZ); PZ=setTimeout(()=>{ place(); renderBase(); d3View(); },120); });   // v3.0.1 최적화: 매 프레임 재배치 → 멈춘 뒤 1회
   svg.call(zoom).on('dblclick.zoom',null);
+  svg.on('click.age',ev=>{ if(POIK!=='age'||!AGESEL||(ev.target.closest&&ev.target.closest('.poig'))) return; ageSel(null); });   // v3.9.6 나이: 색칠 없는 자리를 누르면 상자 닫힘(네이버 지도 쪽과 같게)
   drawMarkers(); place(); renderBase();
 }
 /* v3.0.1 최적화: 겹침 검사를 격자로(상자 수가 많아도 주변 칸만 비교) */
@@ -747,10 +748,17 @@ function d3View(){ if (NV || !proj) return; const tr=d3.zoomTransform(svg.node()
    넓게 볼 때(네이버 지도 12단계까지) 행정동별 개수, 확대하면 밀집지(서로 가까운 곳끼리 이어 붙인 덩어리)별 개수. 드문드문한 곳은 그리지 않음(소아과는 한 곳씩 점으로).
    종류마다 색이 다르고, 가장 많은 곳 대비 5단계로 진하게. 자료는 버튼을 처음 누를 때 받음(data/poi.json.gz). 등급·점수와 무관 */
 let POI=null, POIP=null, POIK=null; const NVPOI=[];
-const POIC={aca:'#6741d9', brand:'#d9480f', conv:'#1864ab', hosp:'#0b7285', ped:'#d6336c', phar:'#2b8a3e', harm:'#b02525', old:'#495057'};
+const POIC={aca:'#6741d9', brand:'#d9480f', conv:'#1864ab', hosp:'#0b7285', ped:'#d6336c', phar:'#2b8a3e', harm:'#b02525', old:'#495057', age:'#3b5bdb'};
 const POIOP={emd:[.1,.22,.36,.52,.7], cl:[.2,.34,.48,.64,.8]};   // 진하기 5단계: 동은 지도 글자가 비치게 조금 옅게, 밀집지는 작아서 조금 진하게
 const gPoi=gRoot.insert('g','.olg').attr('class','poig'), gPoiL=gRoot.append('g').attr('class','poig');   // 칠은 아래, 개수 이름표는 맨 위
-const poiLv=()=>NV?(NV.getZoom()>=13?'cl':'emd'):(K>=3?'cl':'emd');
+// v3.9.6 나이(연구원 ’26.12.28): 행정동별 나잇대 비율. 고른 나잇대 하나를 다른 버튼과 같은 모양(한 색·진하기 5단계·동 이름 + 값)으로, 동을 누르면 여덟 나잇대 상자
+//   자료 X.age = {ym, min, avg[8], hd:{행정기관코드:[인구, 비율 8칸(%), 단계 8칸(0~4: 광주 평균 대비 0.7·0.9·1.1·1.3배)]}} — ops/aux_build.py. 단지 상세 '동네 인구'·나잇대 꼬리표와 같은 자료
+//   3,000명 미만 동은 꼬리표 규칙과 같이 비움. 확대해도 동 단위 그대로(더 잘게 나눈 자료가 없음 — 색만 연하게 해 길이 보이게)
+const AGES=['~9','10대','20대','30대','40대','50대','60대','70~'], AGEN=['10대 미만','10대','20대','30대','40대','50대','60대','70대 이상'], AGEOP=[.07,.19,.33,.5,.7];
+let AGEB=1, AGESEL=null;
+const ageOk=()=>!!(X&&X.age&&X.age.hd&&typeof X.age.hd==='object'&&Array.isArray(X.age.avg)&&X.age.avg.length===8&&X.age.avg.every(v=>isFinite(+v)));
+const ageNear=()=>NV?NV.getZoom()>=13:K>=3, ageId=d=>d.f.id.slice(1);
+const poiLv=()=>POIK==='age'?'emd':NV?(NV.getZoom()>=13?'cl':'emd'):(K>=3?'cl':'emd');
 function poiPrep(d){
   const dec=r=>{ const o=[]; let a=0,b=0; for(let i=0;i+1<r.length;i+=2){ a+=+r[i]; b+=+r[i+1]; o.push([a/1e5,b/1e5]); } return o; };
   const cnt=v=>Math.max(0,Math.round(+v)||0), ok=q=>Array.isArray(q)&&isFinite(+q[0])&&isFinite(+q[1]);
@@ -763,43 +771,88 @@ function poiLoad(){ if(POI) return Promise.resolve(POI); if(POIP) return POIP;
   POIP=xLoad().then(()=>(X&&typeof X.poif==='string'&&/^data\/poi\.json\.gz\?v=[0-9a-f]+$/.test(X.poif)&&window.__loadGz)?window.__loadGz(X.poif):null)
     .then(d=>{ if(!d||!Array.isArray(d.cat)||!d.emd||typeof d.emd!=='object'){ POIP=null; return null; } POI=poiPrep(d); return POI; }).catch(()=>{ POIP=null; return null; }); return POIP; }
 // 그릴 것: 동(emd) 또는 밀집지(cl). 진하기는 가장 많은 곳 대비 비율 5단계(8·20·40·65%)
-function poiItems(lv){ const key=POIK+'|'+lv; if(POI.memo[key]) return POI.memo[key]; const i=POI.ki[POIK];
+function poiItems(lv){
+  if(POIK==='age'){ const ak='age|'+AGEB; if(POI.memo[ak]) return POI.memo[ak]; const A=X.age, mn=+A.min||0;
+    const it=POI.emd.map(f=>{ const o=A.hd[f.id.slice(1)]; return (Array.isArray(o)&&o.length>=17&&+o[0]>=mn&&+o[0]>0&&o.slice(1,9).every(v=>isFinite(+v)))?{f, o, n:+o[1+AGEB], cls:Math.max(0,Math.min(4,+o[9+AGEB]|0)), lab:true}:null; }).filter(Boolean).sort((a,b)=>b.n-a.n);
+    it.forEach(d=>{ d.rk=1+it.filter(x=>x.n>d.n).length; }); return POI.memo[ak]=it; }
+  const key=POIK+'|'+lv; if(POI.memo[key]) return POI.memo[key]; const i=POI.ki[POIK];
   const it=(lv==='cl'?(POI.cl[POIK]||[]).map(f=>({f, n:f.n})):POI.emd.filter(f=>f.n[i]>0).map(f=>({f, n:f.n[i]}))).sort((a,b)=>b.n-a.n);
   const mx=it.length?it[0].n:1, th=[.08,.2,.4,.65].map(p=>p*mx);
   it.forEach(d=>{ d.cls=th.reduce((s,t)=>s+(d.n>=t?1:0),0); d.lab=!!d.f.t||d.n>1; }); return POI.memo[key]=it; }   // 밀집지 이름표는 2곳 이상일 때만(한 곳짜리는 점만)
-function poiBtn(){ document.querySelectorAll('.zpoi').forEach(b=>{ const on=b.dataset.k===POIK; b.setAttribute('aria-pressed',on?'true':'false'); b.style.background=on?POIC[POIK]:''; b.style.borderColor=on?POIC[POIK]:''; }); }
-function poiDraw(){ try{ if(NV) nvMarkers(); else if(proj) place(); }catch(e){ console.warn(e); } }
+function ageUi(){ const on=POIK==='age'&&!!POI&&ageOk(), sp=$('ageStrip'), cd=$('ageCard'); if(!on) AGESEL=null;   // 나잇대 띠·상자는 나이를 켠 동안에만
+  if(sp){ sp.hidden=!on; sp.querySelectorAll('button[data-b]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===AGEB?'true':'false')); }
+  if(cd&&(!on||!AGESEL||NV)) cd.hidden=true; }
+function poiBtn(){ document.querySelectorAll('.zpoi').forEach(b=>{ const on=b.dataset.k===POIK; b.setAttribute('aria-pressed',on?'true':'false'); b.style.background=on?POIC[POIK]:''; b.style.borderColor=on?POIC[POIK]:''; }); ageUi(); }
+function poiDraw(){ try{ ageUi(); if(NV) nvMarkers(); else if(proj) place(); }catch(e){ console.warn(e); } }
 function poiSet(k){ const on=POIK!==k&&POIC[k]!=null; POIK=on?k:null; poiBtn(); gcEv({path:'ui/poi-'+(on?k:'off'), title:'밀집 지도 '+(on?k:'끔'), event:true});
   if(!POIK){ poiDraw(); return; }
-  poiLoad().then(d=>{ if(!d||d.ki[POIK]==null){ POIK=null; poiBtn(); } poiDraw(); }); }
+  poiLoad().then(d=>{ if(!d||(POIK==='age'?!ageOk():d.ki[POIK]==null)){ POIK=null; poiBtn(); } poiDraw(); }); }
 document.querySelectorAll('.zpoi').forEach(b=>b.onclick=()=>poiSet(b.dataset.k));
-const poiBox=d=>{ const tx=d.n.toLocaleString(), nm=d.f.t; return nm?[Math.max(tx.length*8,nm.length*10.5)+18,18]:[tx.length*8.5+18,13]; };
-const poiChip=d=>{ const nm=d.f.t; return nm?`<div class="npoi dg" data-pz="${d.f.c[0]},${d.f.c[1]}"><small>${escH(nm)}</small>${d.n.toLocaleString()}</div>`:`<div class="npoi">${d.n.toLocaleString()}</div>`; };
+function ageSel(code){ AGECLK=Date.now(); AGESEL=(!code||AGESEL===code)?null:String(code); if(AGESEL) gcEv({path:'ui/age-dong', title:'나이 동 상자', event:true}); poiDraw(); }
+// 지도에서 동(면)을 눌러 고르기: 이름표가 겹쳐 숨은 동도 볼 수 있게. 누른 자리의 동을 고르고(같은 동이면 그대로), 색칠이 없는 자리면 닫음
+let AGECLK=0;
+function ageAt(la,lo){ if(!isFinite(la)||!isFinite(lo)) return null; const inR=r=>{ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++){ const a=r[i], b=r[j]; if(((a[0]>la)!==(b[0]>la))&&(lo<(b[1]-a[1])*(la-a[0])/(b[0]-a[0])+a[1])) c=!c; } return c; };
+  return poiItems('emd').find(d=>d.f.pg.some(rs=>rs.reduce((s,r)=>s!==inR(r),false)))||null; }
+function agePick(la,lo){ if(POIK!=='age'||!POI||!ageOk()) return; const d=ageAt(la,lo), id=d?ageId(d):null; if(id===AGESEL) return; AGESEL=id; if(id) gcEv({path:'ui/age-dong', title:'나이 동 상자', event:true}); poiDraw(); }
+(()=>{ const sp=$('ageStrip'), cd=$('ageCard');
+  if(sp) sp.addEventListener('click',e=>{ const b=e.target.closest('button[data-b]'); if(!b) return; const i=+b.dataset.b; if(!(i>=0&&i<8)||i===AGEB) return; AGEB=i; gcEv({path:'ui/age-b'+i, title:'나이 '+AGEN[i], event:true}); poiDraw(); });
+  if(cd) cd.addEventListener('click',e=>{ e.stopPropagation(); if(e.target.closest('[data-agx]')) ageSel(null); }); })();
+const poiTx=d=>POIK==='age'?d.n.toFixed(1)+'%':d.n.toLocaleString();
+const poiBox=d=>{ const tx=poiTx(d), nm=d.f.t; return nm?[Math.max(tx.length*8,nm.length*10.5)+18,18]:[tx.length*8.5+18,13]; };
+const poiChip=d=>{ const nm=d.f.t; if(POIK==='age') return `<div class="npoi dg${AGESEL===ageId(d)?' on':''}" data-ag="${escH(ageId(d))}"><small>${escH(nm)}</small>${poiTx(d)}</div>`;
+  return nm?`<div class="npoi dg" data-pz="${d.f.c[0]},${d.f.c[1]}"><small>${escH(nm)}</small>${d.n.toLocaleString()}</div>`:`<div class="npoi">${d.n.toLocaleString()}</div>`; };
+// 나이 상자: 동 이름·구·인구, 고른 나잇대 비율과 순위, 여덟 나잇대 막대(가로선 = 광주 평균, 아래 줄의 숫자는 고른 나잇대의 광주 평균). 한 줄에 다 넣으면 '70대 이상'에서 줄이 넘어가 둘로 나눔
+function ageCardH(d){ const A=X.age, s=d.o.slice(1,9).map(Number), av=A.avg.map(Number), mx=Math.max(...s,...av)||1, Hh=62, n=poiItems('emd').length, px=v=>Math.round(v/mx*Hh);
+  const f=DATA.geo.emd.features.find(q=>String(q.properties.c)===ageId(d)), gu=f?f.properties.g:'';
+  return `<div class="agh"><b>${escH(d.f.t)}</b><span>${escH(gu)} · ${(+d.o[0]).toLocaleString()}명</span><button type="button" class="agx" data-agx="1" aria-label="닫기">✕</button></div>
+<div class="agv"><b>${AGEN[AGEB]} ${s[AGEB].toFixed(1)}%</b><i>${n}곳 중 ${d.rk}위</i></div>
+<div class="agb">${s.map((v,i)=>`<div${i===AGEB?' class="on"':''}><i style="height:${px(v)}px"></i><u style="bottom:${Math.max(0,px(av[i])-1)}px"></u><em style="bottom:${Math.max(px(v),px(av[i]))+3}px">${i===AGEB?v.toFixed(1):v.toFixed(0)}</em></div>`).join('')}</div>
+<div class="aga">${AGES.map((t,i)=>`<span${i===AGEB?' class="on"':''}>${t}</span>`).join('')}</div><p>가로선 광주 평균 <b>${av[AGEB].toFixed(1)}%</b> · ${escH(ymTxt(A.ym))}</p>`; }
+const AGECW=232, AGECH=184;   // 높이는 어림값(자리 정할 때만 씀). 위에 놓을 때는 아래 끝을 이름표에 맞춤(snug)
+// 상자 자리(지도 칸 기준 좌표): 이름표 위, 자리가 없으면 아래. 오른쪽 버튼 줄·나잇대 띠·목록 창을 피함
+function agePos(x,y,vw,vh){ const mw=document.querySelector('.mapwrap').getBoundingClientRect(), ctl=document.querySelector('.mapctl'), sp=$('ageStrip');
+  const right=Math.min(vw-8, ctl?ctl.getBoundingClientRect().left-mw.left-6:vw-8), top0=(sp&&!sp.hidden?sp.getBoundingClientRect().bottom-mw.top:0)+6, bot=vh-6;
+  const left=Math.max(8, Math.min(right-AGECW, x-AGECW/2)), above=(y-24-AGECH>=top0)||(y+24+AGECH>bot&&(y-top0)>(bot-y));
+  const top=above?Math.max(top0, y-24-AGECH):Math.max(top0, Math.min(bot-AGECH, y+24));
+  return {left, top, above, snug:above&&(y-24-AGECH>=top0), tip:Math.max(14, Math.min(AGECW-28, x-left-7))}; }
 // 네이버 지도: 도형은 종류·단계가 바뀔 때만 다시 만듦
-function nvPoi(){ const lv=poiLv(), key=(POIK&&POI)?POIK+'|'+lv:null; if(nvPoi.__k===key) return; nvPoi.__k=key; NVPOI.forEach(q=>q.setMap(null)); NVPOI.length=0; if(!key) return;
+function nvPoi(){ const age=POIK==='age', lv=poiLv(), near=age&&ageNear(), key=(POIK&&POI&&(!age||ageOk()))?(age?'age|'+AGEB+'|'+(near?1:0)+'|'+(AGESEL||''):POIK+'|'+lv):null; if(nvPoi.__k===key) return; nvPoi.__k=key; NVPOI.forEach(q=>q.setMap(null)); NVPOI.length=0; if(!key) return;
   const col=POIC[POIK];
-  poiItems(lv).forEach(d=>{ try{ d.f.pg.forEach(rs=>NVPOI.push(new naver.maps.Polygon({map:NV, paths:rs.map(r=>r.map(q=>new naver.maps.LatLng(q[0],q[1]))), fillColor:col, fillOpacity:POIOP[lv][d.cls], strokeColor:col, strokeOpacity:lv==='cl'?.9:.5, strokeWeight:1, clickable:false, zIndex:3}))); }catch(e){} }); }
+  poiItems(lv).forEach(d=>{ try{ const sel=age&&AGESEL===ageId(d); d.f.pg.forEach(rs=>NVPOI.push(new naver.maps.Polygon({map:NV, paths:rs.map(r=>r.map(q=>new naver.maps.LatLng(q[0],q[1]))), fillColor:col, fillOpacity:age?AGEOP[d.cls]*(near?.55:1):POIOP[lv][d.cls], strokeColor:sel?'#191f28':col, strokeOpacity:sel?1:age?(near?.85:.5):(lv==='cl'?.9:.5), strokeWeight:sel?2.2:(near?1.6:1), clickable:false, zIndex:sel?4:3}))); }catch(e){} }); }
 // 이름표: 많은 곳부터 놓고, 겹치면 적은 쪽을 숨김. 동 이름표를 누르면 그 동네의 밀집지 단계로 확대
-function nvPoiLab(prj,NG){ const out=[];
-  poiItems(poiLv()).forEach((d,j)=>{ if(!d.lab) return; const c=d.f.c, p=prj.fromCoordToOffset(new naver.maps.LatLng(c[0],c[1])), [w,h]=poiBox(d), bx=[p.x-w/2,p.y-h,p.x+w/2,p.y+h];
-    if(NG.hit(bx)) return; NG.add(bx);
-    out.push(`<div class="nmw nvp" style="transform:translate(${Math.round(p.x)}px,${Math.round(p.y)}px);z-index:${500-Math.min(j,400)}">${poiChip(d)}</div>`); });
+function nvPoiLab(prj,NG){ const out=[], age=POIK==='age', its=poiItems(poiLv()), sd=(age&&AGESEL)?its.find(d=>ageId(d)===AGESEL):null;
+  (sd?[sd].concat(its.filter(d=>d!==sd)):its).forEach((d,j)=>{ if(!d.lab) return; const c=d.f.c, p=prj.fromCoordToOffset(new naver.maps.LatLng(c[0],c[1])), [w,h]=poiBox(d), bx=[p.x-w/2,p.y-h,p.x+w/2,p.y+h];
+    if(d!==sd&&NG.hit(bx)) return; NG.add(bx);   // 고른 동의 이름표는 늘 보임
+    out.push(`<div class="nmw nvp" style="transform:translate(${Math.round(p.x)}px,${Math.round(p.y)}px);z-index:${d===sd?900:500-Math.min(j,400)}">${poiChip(d)}</div>`); });
   return out; }
+// 나이 상자(네이버 지도): 지도와 같이 움직이도록 이름표와 같은 겹에 그림. 동이 화면 밖이면 그리지 않음. sx·sy = 화면 좌표와 지도 겹 좌표의 차
+function nvAgeCard(prj,NG,sx,sy){ if(POIK!=='age'||!AGESEL) return ''; const d=poiItems('emd').find(x=>ageId(x)===AGESEL); if(!d) return '';
+  const p=prj.fromCoordToOffset(new naver.maps.LatLng(d.f.c[0],d.f.c[1])), mr=$('nmap').getBoundingClientRect(), mw=document.querySelector('.mapwrap').getBoundingClientRect();
+  const x=p.x-sx-mw.left, y=p.y-sy-mw.top; if(x<0||y<0||x>mr.width||y>mr.height) return '';
+  const q=agePos(x,y,mr.width,mr.height), ox=q.left-x, oy=q.top-y; NG.add([p.x+ox-4,p.y+oy-4,p.x+ox+AGECW+4,p.y+oy+AGECH+4]);
+  return `<div class="nmw nvp" style="transform:translate(${Math.round(p.x)}px,${Math.round(p.y)}px);z-index:1200"><div class="agecard${q.above?'':' agbl'}" style="left:${Math.round(ox)}px;${q.snug?'top:auto;bottom:24px':'top:'+Math.round(oy)+'px'};--tip:${Math.round(q.tip)}px">${ageCardH(d)}</div></div>`; }
 // 내장 지도(네이버 지도를 못 쓸 때)
-function d3Poi(){ if(NV||!proj) return; const lv=poiLv(), key=(POIK&&POI)?POIK+'|'+lv:null;
+function d3Poi(){ if(NV||!proj) return; const age=POIK==='age', lv=poiLv(), near=age&&ageNear(), key=(POIK&&POI&&(!age||ageOk()))?(age?'age|'+AGEB+'|'+(near?1:0)+'|'+(AGESEL||''):POIK+'|'+lv):null;
   if(d3Poi.__k!==key||d3Poi.__p!==proj){ d3Poi.__k=key; d3Poi.__p=proj; const it=key?poiItems(lv):[], col=key?POIC[POIK]:'#000';
     gPoi.style('--pc',col); gPoiL.style('--pc',col); gLbl.style('display',key?'none':null);   // 켠 동안에는 배경 지명을 숨겨 개수와 겹치지 않게
-    gPoi.selectAll('path').data(it,d=>d.f.id).join('path').attr('d',d=>d.f.pg.map(rs=>pathOf(rs.map(r=>r.map(q=>[q[1],q[0]])),true)).join('')).style('fill-opacity',d=>POIOP[lv][d.cls]).style('stroke-opacity',lv==='cl'?.9:.5);
+    gPoi.classed('agep',!!key&&age).selectAll('path').data(it,d=>d.f.id).join(e=>e.append('path').on('click',(ev,d)=>{ if(POIK!=='age'||!d.o) return; const id=ageId(d); if(id!==AGESEL) ageSel(id); })).attr('d',d=>d.f.pg.map(rs=>pathOf(rs.map(r=>r.map(q=>[q[1],q[0]])),true)).join('')).style('fill-opacity',d=>age?AGEOP[d.cls]*(near?.55:1):POIOP[lv][d.cls]).style('stroke-opacity',d=>(age&&AGESEL===ageId(d))?1:age?(near?.85:.5):(lv==='cl'?.9:.5)).classed('sel',d=>age&&AGESEL===ageId(d));
     gPoiL.selectAll('g.pl').data(it.filter(d=>d.lab),d=>d.f.id).join(e=>{ const g=e.append('g').attr('class','pl'); g.append('rect'); g.append('text').attr('class','nm'); g.append('text').attr('class','ct');
-        g.on('click',(ev,d)=>{ if(!d.f.t) return; const [x,y]=proj([d.f.c[1],d.f.c[0]]); svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(5,K)).translate(-x,-y)); }); return g; })
+        g.on('click',(ev,d)=>{ if(!d.f.t) return; if(POIK==='age'){ ageSel(ageId(d)); return; } const [x,y]=proj([d.f.c[1],d.f.c[0]]); svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(5,K)).translate(-x,-y)); }); return g; })
       .each(function(d){ const g=d3.select(this), nm=d.f.t, [w,hh]=poiBox(d), h=hh*2-(nm?2:4); d.w=w; d.h=h;
-        g.attr('class','pl'+(nm?' dg':'')); g.select('rect').attr('x',-w/2).attr('y',-h/2).attr('width',w).attr('height',h).attr('rx',nm?8:11);
-        g.select('.nm').text(nm).attr('y',-3).attr('display',nm?null:'none'); g.select('.ct').text(d.n.toLocaleString()).attr('y',nm?12:4.5); });
+        g.attr('class','pl'+(nm?' dg':'')+((age&&AGESEL===ageId(d))?' on':'')); g.select('rect').attr('x',-w/2).attr('y',-h/2).attr('width',w).attr('height',h).attr('rx',nm?8:11);
+        g.select('.nm').text(nm).attr('y',-3).attr('display',nm?null:'none'); g.select('.ct').text(poiTx(d)).attr('y',nm?12:4.5); });
   }
   if(!key) return;
-  gPoi.selectAll('path').style('stroke-width',1/K+'px');
-  const t=d3.zoomTransform(svg.node()), G=boxGrid(), show=new Set();
-  gPoiL.selectAll('g.pl').data().forEach(d=>{ const [px,py]=proj([d.f.c[1],d.f.c[0]]), x=t.applyX(px), y=t.applyY(py); if(x<-40||y<-20||x>W+40||y>H+20) return; const b=[x-d.w/2,y-d.h/2,x+d.w/2,y+d.h/2]; if(G.hit(b)) return; G.add(b); show.add(d.f.id); });
+  gPoi.selectAll('path').style('stroke-width',d=>((age&&AGESEL===ageId(d))?2.2:(near?1.6:1))/K+'px');
+  const t=d3.zoomTransform(svg.node()), G=boxGrid(), show=new Set(), cd=$('ageCard'), all=gPoiL.selectAll('g.pl').data(), sd=(age&&AGESEL)?all.find(d=>ageId(d)===AGESEL):null;
+  const sv=$('map').getBoundingClientRect(), mw=document.querySelector('.mapwrap').getBoundingClientRect(), rel=r=>[r.left-sv.left-4,r.top-sv.top-4,r.right-sv.left+4,r.bottom-sv.top+4];
+  try{ G.add(rel(document.querySelector('.mapctl').getBoundingClientRect())); const sp=$('ageStrip'); if(age&&sp&&!sp.hidden) G.add(rel(sp.getBoundingClientRect())); }catch(e){}   // 이름표가 버튼·띠 밑에 깔리지 않게
+  let cardOn=false;
+  if(sd&&cd){ const [px,py]=proj([sd.f.c[1],sd.f.c[0]]), x=t.applyX(px), y=t.applyY(py), vh=H-(innerWidth<=900?(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sheet-peek'))||152):0);
+    if(x>=0&&y>=0&&x<=W&&y<=vh){ const ox=sv.left-mw.left, oy=sv.top-mw.top, q=agePos(x+ox,y+oy,W,vh); cd.className='agecard'+(q.above?'':' agbl'); cd.style.left=Math.round(q.left)+'px'; cd.style.setProperty('--tip',Math.round(q.tip)+'px');
+      if(cd.__k!==key){ cd.innerHTML=ageCardH(sd); cd.__k=key; } cd.hidden=false; cardOn=true; cd.style.top=Math.round(q.snug?y+oy-24-(cd.offsetHeight||AGECH):q.top)+'px'; G.add([q.left-ox-4,q.top-oy-4,q.left-ox+AGECW+4,q.top-oy+AGECH+4]); const b=[x-sd.w/2,y-sd.h/2,x+sd.w/2,y+sd.h/2]; G.add(b); show.add(sd.f.id); } }
+  if(cd&&!cardOn) cd.hidden=true;
+  all.forEach(d=>{ if(d===sd) return; const [px,py]=proj([d.f.c[1],d.f.c[0]]), x=t.applyX(px), y=t.applyY(py); if(x<-40||y<-20||x>W+40||y>H+20) return; const b=[x-d.w/2,y-d.h/2,x+d.w/2,y+d.h/2]; if(G.hit(b)) return; G.add(b); show.add(d.f.id); });
   gPoiL.selectAll('g.pl').attr('display',d=>show.has(d.f.id)?null:'none').attr('transform',d=>{ const [x,y]=proj([d.f.c[1],d.f.c[0]]); return `translate(${x},${y}) scale(${1/K})`; }); }
 function place(){
   const dongMode = K<DZ;
@@ -1152,10 +1205,10 @@ function drawTypeChart(c, i, bk){
     rngBind(nt, ()=>drawTypeChart(c, i, bk));
   }).catch(e=>{ el.innerHTML=`<p class="note">그래프 자료를 불러오지 못했습니다. (${e.message})</p>`; });
 }
-function ageCard(c){   // v2.2.9 동네 인구: 법정동 연령대 비중을 광주 평균과 나란히(점수에는 넣지 않음)
+function ageCard(c){   // v2.2.9 동네 인구: 연령대 비중을 광주 평균과 나란히(점수에는 넣지 않음). v3.9.6 단위 법정동 → 행정동(자료의 a.n = 행정동 이름, 지도 '나이' 버튼과 같은 숫자)
   const a=c.xs&&c.xs.ag; if(!a) return '';   // v2.4.2 연구원 ’26.11.14: 10살 단위 여덟 구간(10대 미만~70대 이상). 이름표는 자료(a.l)에서 받음
   const L=a.l, mx=Math.max(...a.v.map(v=>Math.max(v[0],v[1])));
-  return `<section class="card pnone"><h2 style="font-size:14px;margin:0;font-weight:700">동네 인구 <span style="font-weight:400;color:var(--muted);font-size:12px">${c.dong} ${a.t.toLocaleString()}명 · ${ymTxt(a.ym)}</span></h2>
+  return `<section class="card pnone"><h2 style="font-size:14px;margin:0;font-weight:700">동네 인구 <span style="font-weight:400;color:var(--muted);font-size:12px">${escH(a.n||c.dong)} ${a.t.toLocaleString()}명 · ${ymTxt(a.ym)}</span></h2>
     <div class="agec">${a.v.map((v,i)=>`<div class="ager"><span class="al">${L[i]}</span><span class="ab"><i style="width:${(v[0]/mx*100).toFixed(1)}%"></i><em style="left:${(v[1]/mx*100).toFixed(1)}%"></em></span><span class="av"><b>${v[0].toFixed(1)}%</b> <small>광주 ${v[1].toFixed(1)}%</small></span></div>`).join('')}</div>
     <p class="note" style="margin:6px 0 0">막대 이 동 · 세로선 광주 평균</p></section>`;
 }
@@ -2189,11 +2242,16 @@ function nvInit(){
   NvLayer.prototype=new naver.maps.OverlayView();
   NvLayer.prototype.onAdd=function(){ this.getPanes().overlayImage.appendChild(this.el);
     const h=e=>{ const t=e.target.closest('[data-cid]'); if(t){ e.stopPropagation(); if(e.type==='click') select(t.dataset.cid); return; }
+      const ax=e.target.closest('[data-agx]'); if(ax){ e.stopPropagation(); ageSel(null); return; }   // v3.9.6 나이 상자 닫기 · 동 이름표 → 상자(ageSel 이 누른 시각을 적어 둠 → 바로 뒤따르는 지도 누름은 건너뜀)
+      const ag=e.target.closest('[data-ag]'); if(ag){ e.stopPropagation(); ageSel(ag.dataset.ag); return; }
+      if(e.target.closest('.agecard')){ e.stopPropagation(); AGECLK=Date.now(); return; }
       const q=e.target.closest('[data-pz]'); if(q){ e.stopPropagation(); const a=q.dataset.pz.split(','); if(isFinite(+a[0])&&isFinite(+a[1])){ window.NVKEEP=1; NV.morph(new naver.maps.LatLng(+a[0],+a[1]),14); } } };   // v3.9.0 밀집 지도의 동 이름표 → 그 동네 구역 단계로
-    this.el.addEventListener('click',h); this.el.addEventListener('mousedown',e=>{ if(e.target.closest('[data-cid],[data-pz]')) e.stopPropagation(); }); };
+    this.el.addEventListener('click',h); this.el.addEventListener('mousedown',e=>{ if(e.target.closest('[data-cid],[data-pz],[data-ag],.agecard')) e.stopPropagation(); }); };
   NvLayer.prototype.draw=function(){ const z=NV.getZoom(); if (this.__z!==z){ this.__z=z; nvMarkers(); } };
   NvLayer.prototype.onRemove=function(){ this.el.remove(); };
   NVL=new NvLayer(); NVL.setMap(NV);
+  // v3.9.6 나이: 지도를 누르면 그 자리의 동을 고름. 이름표·상자를 누른 것과 순서가 어느 쪽이든 겹치지 않게 조금 늦춰서 확인(끌기에는 반응하지 않음)
+  ['click','tap'].forEach(ev=>{ try{ naver.maps.Event.addListener(NV,ev,e=>{ if(POIK!=='age'||!e||!e.coord||typeof e.coord.lat!=='function') return; const la=e.coord.lat(), lo=e.coord.lng(); setTimeout(()=>{ if(Date.now()-AGECLK<400) return; agePick(la,lo); },120); }); }catch(e){} });
   let lastZ=null; naver.maps.Event.addListener(NV,'idle',()=>{ const z=NV.getZoom(); if (z!==lastZ || z>NDZ || POIK){ lastZ=z; nvMarkers(); } nvView(); });   // v3.0.1: 단지 단계에서는 이동이 끝날 때도 화면 안 마커만 갱신 · v3.0.10 목록 = 지금 보는 지도 안 단지
   naver.maps.Event.once(NV,'idle',()=>{ if (!S.sel && !S.sch && !window.NVKEEP && NV.getZoom()>NGZ) NV.setZoom(NGZ,false); });   /* v2.6.1 뒤: 학교로 찾는 중에는 건드리지 않음(화면이 뒤에 떠 있다가 처음 움직일 때 학교 확대가 되돌려지던 경우) */   // v1.2.2 첫 화면은 시군구 평균
   FITALL=()=>nvFit(null); if($('zfit')) $('zfit').onclick=FITALL;
@@ -2218,11 +2276,12 @@ function nvMarkers(){
   const vis=VIS||new Set(visible().map(c=>c.id)), z=NV.getZoom(), dongMode = z<=NDZ && !S.sch, lv = z<=NGZ?'gu':'dong';   // v2.7.1 학교로 찾는 중에는 확대 단계와 상관없이 단지를 하나씩(동 평균 알약 대신)
   NVD.forEach(m=>m.setMap(null));
   try{ nvPoi(); }catch(e){ console.warn(e); }
-  if (POIK&&POI){   // v3.9.2 밀집 지도를 켠 동안에는 아파트 등급·입주예정·학교 표식을 모두 숨기고 개수만(고른 단지 하나는 이름만 표시)
-    const pj=NVL&&NVL.getProjection(); if(pj){ const NG=boxGrid(), h=[]; const c=S.sel&&CX.find(x=>x.id===S.sel);
-      try{ const mr=$('nmap').getBoundingClientRect(), cr=document.querySelector('.mapctl').getBoundingClientRect(), o=pj.fromCoordToOffset(NV.getCenter()), dx=o.x-(mr.left+mr.width/2), dy=o.y-(mr.top+mr.height/2); NG.add([cr.left+dx-6,cr.top+dy-6,cr.right+dx+6,cr.bottom+dy+6]); }catch(e){}   // 이름표가 오른쪽 버튼 밑에 깔리지 않게
+  if (POIK&&POI&&(POIK!=='age'||ageOk())){   // v3.9.2 밀집 지도를 켠 동안에는 아파트 등급·입주예정·학교 표식을 모두 숨기고 개수만(고른 단지 하나는 이름만 표시)
+    const pj=NVL&&NVL.getProjection(); if(pj){ const NG=boxGrid(), h=[]; const c=S.sel&&CX.find(x=>x.id===S.sel); let card='';
+      try{ const mr=$('nmap').getBoundingClientRect(), cr=document.querySelector('.mapctl').getBoundingClientRect(), o=pj.fromCoordToOffset(NV.getCenter()), dx=o.x-(mr.left+mr.width/2), dy=o.y-(mr.top+mr.height/2); NG.add([cr.left+dx-6,cr.top+dy-6,cr.right+dx+6,cr.bottom+dy+6]);   // 이름표가 오른쪽 버튼 밑에 깔리지 않게
+        if(POIK==='age'){ const sp=$('ageStrip'); if(sp&&!sp.hidden){ const r=sp.getBoundingClientRect(); NG.add([r.left+dx-4,r.top+dy-4,r.right+dx+4,r.bottom+dy+4]); } card=nvAgeCard(pj,NG,dx,dy); } }catch(e){ console.warn(e); }
       if(c){ const p=pj.fromCoordToOffset(new naver.maps.LatLng(c.mla,c.mlo)), w=dn(c).length*12+16; NG.add([p.x-2,p.y-12,p.x+w,p.y+12]); h.push(`<div class="nmw nvp" data-cid="${c.id}" style="transform:translate(${Math.round(p.x)}px,${Math.round(p.y)}px);z-index:1000"><div class="nmk sel"><b style="background:#191f28;color:#fff">${escH(dn(c))}</b></div></div>`); }
-      NVL.el.style.setProperty('--pc',POIC[POIK]); NVL.el.innerHTML=h.concat(nvPoiLab(pj,NG)).join(''); }
+      NVL.el.style.setProperty('--pc',POIC[POIK]); NVL.el.innerHTML=h.concat(nvPoiLab(pj,NG), card?[card]:[]).join(''); }
     nvUp(false); nvSch(); return; }
   if (dongMode){
     if (NVL) NVL.el.innerHTML='';

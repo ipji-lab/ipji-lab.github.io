@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, NOWY = +(String(M.evalDate||'2026').slice(0,4
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v3.9.7';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v3.9.8';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -58,8 +58,9 @@ CX.forEach(c => {
   const q=c.p.q24||{}; c.qr = q.months ? q.n/c.u/(q.months/12)*100 : null;   // 연간 매매회전율(%)
   c.tags = c.tags || [];
 });
-const BAND = {under:'저평가 단지',fair:'적절',over:'고평가 단지',hold:'판정 보류'};   // v2.3.9 연구원 ’26.11.14: '시세 수준 +0.6%'가 거슬림 → 고평가·저평가·적절 셋으로
-const BANDS = {under:'저평가',fair:'적절',over:'고평가',hold:'판정 보류'};   // v2.3.8 연구원 ’26.11.14(모바일에서 '고평가 단지 +22.0%'가 태그와 겹침): 판정 표시는 짧게
+const BAND = {under:'저평가 단지',fair:'적절',over:'고평가 단지'};   // v2.3.9 연구원 ’26.11.14: '시세 수준 +0.6%'가 거슬림 → 고평가·저평가·적절 셋으로
+const BANDS = {under:'저평가',fair:'적절',over:'고평가'};   // v2.3.8 연구원 ’26.11.14(모바일에서 '고평가 단지 +22.0%'가 태그와 겹침): 판정 표시는 짧게
+const bandL = c => c.band==='hold' ? (c.rent?'임대 단지':'거래 적음') : BAND[c.band], bandS = c => c.band==='hold' ? (c.rent?'임대':'거래 적음') : BANDS[c.band];   // v3.9.8 연구원 ’26.12.31: '보류'라는 말 대신 까닭(임대 · 최근 2년 매매 3건 미만)을 그대로 적음. 판정은 고평가·저평가·적절 셋뿐
 const bandColor = b => ({under:'var(--under)',fair:'var(--fair)',over:'var(--over)',hold:'var(--muted)'})[b];
 
 /* ═════════ 상태 ═════════ */
@@ -485,10 +486,10 @@ const HINT = {   // v1.1.3 연구원: 태그를 누르면 뜻을 보여 줌(엔�
   liq:['거래 활발','거래 활발도 점수가 10점 만점에 8점 이상인 단지입니다. 최근 2년 매매가 광주 평균보다 많아 사고팔기 쉬운 편입니다.','국토교통부 실거래가 기준입니다.'],
   rent:['임대','분양형태가 임대인 단지입니다. 매매 대상이 아니라 거래 활발도는 0점이고, 4점을 감점하며 등급은 최고 4등급입니다.','K-apt 분양형태 기준입니다.'],
   mixr:['임대 혼합','분양 세대와 임대 세대가 함께 있는 단지입니다.','K-apt 분양형태(혼합) 또는 공식 자료(광주시 아파트 현황·LH·공무원연금공단)로 임대 세대가 확인된 단지입니다.'],
-  agekid:['어린이 많은 동네','이 단지가 속한 행정동의 0~9세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
-  ageteen:['10대 많은 동네','이 단지가 속한 행정동의 10~19세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
-  ageyoung:['청년 많은 동네','이 단지가 속한 행정동의 20~39세 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
-  ageold:['어르신 많은 동네','이 단지가 속한 행정동의 70세 이상 인구 비중이 광주 평균의 1.3배 이상인 동네입니다. 인구 3,000명 미만인 동은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  agekid:['어린이 많은 동네','이 단지가 속한 행정동의 0~9세 인구 비중이 광주 평균의 1.3배를 0.5%p 넘게 웃도는 동네입니다. 인구 3,000명 미만인 동, 단지가 든 법정동 쪽 비중이 동 전체보다 5%p 넘게 낮은 곳은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  ageteen:['10대 많은 동네','이 단지가 속한 행정동의 10~19세 인구 비중이 광주 평균의 1.3배를 0.5%p 넘게 웃도는 동네입니다. 인구 3,000명 미만인 동, 단지가 든 법정동 쪽 비중이 동 전체보다 5%p 넘게 낮은 곳은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  ageyoung:['청년 많은 동네','이 단지가 속한 행정동의 20~39세 인구 비중이 광주 평균의 1.3배를 0.5%p 넘게 웃도는 동네입니다. 인구 3,000명 미만인 동, 단지가 든 법정동 쪽 비중이 동 전체보다 5%p 넘게 낮은 곳은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
+  ageold:['어르신 많은 동네','이 단지가 속한 행정동의 70세 이상 인구 비중이 광주 평균의 1.3배를 0.5%p 넘게 웃도는 동네입니다. 인구 3,000명 미만인 동, 단지가 든 법정동 쪽 비중이 동 전체보다 5%p 넘게 낮은 곳은 붙이지 않습니다. 단지가 아니라 동 전체 기준이고, 점수에는 넣지 않습니다.','행정안전부 연령별 주민등록 인구(행정동별, 매달 갱신)'],
   wideb:['광폭 발코니','발코니 폭이 기준(1.5m)보다 넓은 단지입니다. 건축물대장에 발코니 초과 면적이 1평(3.3㎡) 이상 적힌 2001년 이후 허가 단지만 표시합니다.','건축물대장 전유공용면적 기준입니다.'],
   lowdata:['자료 부족','평가 항목의 20% 넘게 자료가 없는 단지입니다. 새 택지의 초기 입주 단지처럼 주변 학교·교통 자료가 아직 없는 경우이며, 자료가 채워지면 등급이 달라질 수 있습니다.',''],
   pre:['입주 초기(대장 반영 전)','입주가 시작됐지만 건축물대장·공동주택관리정보에 아직 올라오지 않은 단지입니다. 세대수·동수는 청약 공고·시공사·보도 자료 기준이고, 주차·용적률·평형은 자료가 올라오면 채웁니다. 실거래가 쌓이기 전이라 등급이 바뀔 수 있습니다.','청약홈 분양정보 · 시공사·보도 자료(입주 시작 월) 기준입니다.'],
@@ -703,7 +704,7 @@ function drawMarkers(){
   mk.each(function(c){
     const g=d3.select(this), gr=mapG(c);
     g.attr('aria-label',`${dn(c)}, ${gLab(c)}, 종합 ${f1(scoreOf(c))}점`);
-    g.select('title').text(`${dn(c)} · ${gLab(c)} · 종합 ${f1(scoreOf(c))}점${c.final?'':'(잠정)'} · ${BAND[c.band]}`);
+    g.select('title').text(`${dn(c)} · ${gLab(c)} · 종합 ${f1(scoreOf(c))}점${c.final?'':'(잠정)'} · ${bandL(c)}`);
     g.select('.pill').style('fill', gr==null?'var(--surface)':gCol(gr)).style('stroke', gr==null?'var(--muted)':null).attr('stroke-dasharray', gr==null?'3 2':null);
     g.select('.sc').text(mLab(c)).style('fill', gInk(gr));
     const pt = S.mine && S.mine.size!=='all' ? bandPrice(c) : repPrice(c);
@@ -901,7 +902,7 @@ document.querySelectorAll('.zrg').forEach(b=>b.onclick=()=>njFit(b.dataset.rg,b.
 
 /* ═════════ 패널: 목록 ═════════ */
 const gradeChip = c => { const g=gradeOf(c); return g==null ? `<span class="grade tent"><span>${c.rent&&!S.mine?'임대':'잠정'}</span></span>` : `<span class="grade" style="background:${gCol(g)};color:${gInk(g)}"><span>${g}<small>등급</small></span></span>`; };
-const bandBtn = c => `<button class="vbtn vpill ${c.band}" data-pid="${c.id}" aria-label="${BAND[c.band]} 상세">${BANDS[c.band]}${c.gap!=null&&c.band!=='fair'?' '+pct1(c.gap):''}</button>`;
+const bandBtn = c => `<button class="vbtn vpill ${c.band}" data-pid="${c.id}" aria-label="${bandL(c)} 상세">${bandS(c)}${c.gap!=null&&c.band!=='fair'?' '+pct1(c.gap):''}</button>`;
 function setSide(open){   // v1.7 연구원: 데스크톱에서 단지 목록 접기·펴기(지도 전체 보기)
   $('bodyG').classList.toggle('collapsed', !open); const t=$('sideTab'); t.textContent = open?'‹':'›'; t.title = open?'목록 접기':'목록 펼치기'; t.setAttribute('aria-label', open?'단지 목록 접기':'단지 목록 펼치기');
   setTimeout(()=>dispatchEvent(new Event('resize')), 30);
@@ -1216,6 +1217,7 @@ function ageCard(c){   // v2.2.9 동네 인구: 연령대 비중을 광주 평�
 //   예정역 600m 안(역세권 꼬리표와 같은 기준) · 민간공원 도보 15분 안(도시공원법 시행규칙의 도보권 근린공원 유치거리 1km, 계산은 build_v15) · 복합쇼핑몰 직선 2km 안(복합상업시설 연구의 분석 반경 1.4~2km = 대형마트·백화점 점수로 자가용 8~9분)
 //   위치가 없는 시 전체 계획(sc=city: 공항 이전 등)은 단지 상세에 적지 않음. 2호선 일정(sc=sub2)은 예정역이 600m 안인 단지에만. '예정역 없음' 같은 없는 것 알림·꼬리말도 뺌
 const FUT_STN=600, FUT_MALL=2;
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href*="blog.naver.com/kwon_austin"]'); if(a){ const g=!!a.closest('#gate'); gcEv({path:'ui/blog-'+(g?'gate':'method'), title:'블로그 링크 · '+(g?'첫 알림창':'평가기준 아래'), event:true}); } });   // v3.9.8 블로그 링크 누름 집계
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-upn]'); if(!b) return; gcEv({path:'ui/up-near', title:'미래 변화의 입주예정 단지', event:true}); openUp(b.dataset.upn); });
 function futureLines(c){
   const L=[], yk=n=>{ const i=n.indexOf('('); return i<0?n+'역':n.slice(0,i)+'역'+n.slice(i); };
@@ -1415,12 +1417,12 @@ async function openPrice(id){ { const _c=CX.find(x=>x.id===id); if (_c) await wi
   const myP=repPrice(c), alts=myP?CX.filter(x=>x.id!==c.id&&!x.rent&&x.total!=null).map(x=>({x,p:repPrice(x)})).filter(o=>o.p&&Math.abs(o.p/myP-1)<=.07).sort((a,b)=>b.x.total-a.x.total).slice(0,5).map(o=>o.x):[];
   const altSec=alts.length?`<section class="sec"><h2>같은 값으로 고를 수 있는 다른 단지</h2><p class="sdef">이 단지 ${repTxt(c)} · ${c.grade??'–'}등급 · ${c.total}점</p><ul class="plist">${alts.map(p=>`<li><button class="pl" data-go="${p.id}"><b>${dn(p)}</b><small>${p.grade??'–'}등급 · ${p.total}점 · ${p.y} · ${repTxt(p)}</small></button></li>`).join('')}</ul></section>`:'';
   ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="prT"><div class="dh"><h2 id="prT">가격 판정 근거</h2><button class="back" id="pClose" aria-label="닫기">✕</button></div><div class="db">
-    <div><div style="font-weight:700">${dn(c)}</div><span class="vpill ${c.band}" style="font-size:12.5px;padding:3px 10px">${BANDS[c.band]}${c.gap!=null&&c.band!=='fair'?' '+pct(c.gap):''}</span></div>
+    <div><div style="font-weight:700">${dn(c)}</div><span class="vpill ${c.band}" style="font-size:12.5px;padding:3px 10px">${bandS(c)}${c.gap!=null&&c.band!=='fair'?' '+pct(c.gap):''}</span></div>
     <div class="callout">${verdict2}</div>
     ${nbSec}
     ${pm.fair?`<section class="sec"><h2>비슷한 단지라면 받을 값 (만원/㎡)</h2>${(pm.rlv&&act)?`<p class="sdef">전세 ㎡당 ${fmtMan(pm.rlv)} · 매매의 ${Math.round(pm.rlv/act*100)}%</p>`:''}<div class="wf">${wf}</div></section>`:''}
     ${(pm.top||[]).length?`<section class="sec"><h2>값에 크게 작용한 요인</h2><dl class="kv">${(pm.top||[]).map(([n,v])=>`<dt>${n}</dt><dd class="${v>=0?'up':'dn'}">${pct(v)}</dd>`).join('')}</dl></section>`:''}
-    ${peers.length?`<section class="sec"><h2>조건이 비슷한 단지</h2><ul class="plist">${peers.map(p=>`<li><button class="pl" data-go="${p.id}"><b>${dn(p)}</b><small>${p.y} · ${p.u.toLocaleString()}세대 · ${repTxt(p)}</small></button><span class="vpill ${p.band}">${BANDS[p.band]}</span></li>`).join('')}</ul></section>`:''}
+    ${peers.length?`<section class="sec"><h2>조건이 비슷한 단지</h2><ul class="plist">${peers.map(p=>`<li><button class="pl" data-go="${p.id}"><b>${dn(p)}</b><small>${p.y} · ${p.u.toLocaleString()}세대 · ${repTxt(p)}</small></button><span class="vpill ${p.band}">${bandS(p)}</span></li>`).join('')}</ul></section>`:''}
     ${altSec}
     <p class="note">참고값입니다. 감정평가나 적정가격이 아니며 종합점수에 넣지 않습니다.</p>
   </div></div>`;
@@ -1568,10 +1570,10 @@ const MW = AREAS.map(a=>[a, AN[a], Math.round(M.areaW[a]*100)]);
 // v1.4.1 대출 상품 규칙표(신청 전 기금e든든(nhuf.molit.go.kr)·한국주택금융공사(hf.go.kr)·은행에서 확인). 단위 만원
 // v2.6.0 ’26.11.21 다시 확인(기준 ’26.11): 디딤돌 한도가 ’25.6.27 대책 전 값(2.5억·3억·4억·5억)으로 남아 있던 것을 지금 값(2억·2.4억·3.2억·4억)으로 고침 · 신생아 특례 주택가격 9억 · 2자녀 이상 · 만 30세 이상 미혼 단독세대주(60㎡·3억·1.5억) · 전용 85㎡ 초과 제외
 //   기본 금리: 시중은행 4.9%(한국은행 예금은행 주담대 평균 ’26.9월 4.88%) · 디딤돌 3.3%(연 2.85~4.15%, 지방 −0.2%p의 가운데) · 보금자리론 5.2%(’26.11.9 고시, 30년 만기 아낌e 기준)
-// 출처: 기금e든든 디딤돌·신생아 특례 안내(’26.11.21 열람) · 한국주택금융공사 보금자리론 금리 고시 보도(’26.11.2) · 금융위 지방 주담대 스트레스 DSR 2단계(0.75%p) ’26년 말까지 연장(’26.6.18)
+// 출처: 기금e든든 디딤돌·신생아 특례 안내(’26.11.21 열람) · 한국주택금융공사 보금자리론 금리 고시 보도(’26.11.2) · 금융위 지방 주담대 스트레스 DSR 2단계(1.5% × 기본 적용비율 50% = 0.75%p) ’27.1.1~6.30 유지(금융위 보도자료 ’26.12.10 가계부채 점검회의 — fsc.go.kr/no010101/88341, ’26.12.31 열람). 다음 확인 ’27.6월 발표
 const LOAN = {
   asof:'’26.11',
-  bank:{n:'시중은행 주담대', ltv:0.70, ltvFirst:0.80, cap:null, priceMax:null, inc:null, rate:4.9, dsr:0.40, stress:0.75, desc:'집값의 70%까지(생애최초 80%). 연소득을 넣으면 DSR 40%로 한도를 다시 계산합니다(심사금리 +0.75%p).'},
+  bank:{n:'시중은행 주담대', ltv:0.70, ltvFirst:0.80, cap:null, priceMax:null, inc:null, rate:4.9, dsr:0.40, stress:0.75, desc:'집값의 70%까지(생애최초 80%). 연소득을 넣으면 DSR 40%로 한도를 다시 계산합니다(지방 스트레스 DSR 2단계 +0.75%p · 2027.6.30까지).'},
   didim:{n:'디딤돌(주택도시기금)', ltv:0.70, ltvFirst:0.80, cap:20000, capFirst:24000, capNew:32000, capBaby:40000, capSolo:15000, capSoloFirst:20000, priceMax:50000, priceMaxNew:60000, priceMaxBaby:90000, priceMaxSolo:30000, inc:6000, incFirst:7000, incNew:8500, incBaby:13000, rate:3.3, dti:0.60, desc:'전용 85㎡ 이하, 집값 5억 이하(신혼·2자녀 6억, 신생아 9억). 부부합산 연소득 6천만원 이하(생애최초·2자녀 7천, 신혼 8.5천, 신생아 1.3억). 한도 2억(생애최초 2.4억, 신혼·2자녀 3.2억, 신생아 4억), DTI 60%. 미혼 단독세대주는 만 30세부터 되고 전용 60㎡·3억 이하, 한도 1.5억(생애최초 2억)입니다.'},
   bogeum:{n:'보금자리론', ltv:0.70, ltvFirst:0.80, cap:36000, capFirst:42000, priceMax:60000, inc:7000, incNew:8500, incChild:9000, rate:5.2, dti:0.60, desc:'집값 6억 이하, 부부합산 연소득 7천만원 이하(신혼 8.5천·자녀 있으면 9천). 한도 3.6억(생애최초 4.2억), DTI 60%.'},
   gap:{n:'갭투자(전세 끼고)', desc:'전세를 끼고 삽니다. 매매가에서 전세가를 뺀 돈이 보유 현금 안인 단지만 보여 줍니다.'},
@@ -2173,7 +2175,8 @@ function openMethod(){
       <li>공공데이터를 정해진 규칙으로 가공한 참고 정보입니다. 특정 단지의 매수·매도 권유나 투자 자문이 아닙니다.</li>
       <li><b>일러두기</b> 면적은 전용면적(㎡)이 기준입니다. 괄호 안 'OO평형'은 흔히 부르는 공급면적 기준 평형을 참고로 적은 것으로, 전용면적 × 0.4로 어림해 단지의 실제 평형과 1~2평 다를 수 있습니다.</li>
       <li>등급·점수·고평가/저평가 표시는 단지의 가치나 미래 가격을 보장하지 않습니다.</li>
-      <li>자료는 ${evLbl()} 기준입니다(실거래 최근 2년 = ${M.rtWin||DATA.rtWin||''}, 매달 5일·20일 자동 갱신). 이후 거래·개발 계획은 반영되지 않으며, 원자료의 오류·누락이 있을 수 있습니다.</li>
+      <li>자료는 ${evLbl()} 기준입니다(실거래 최근 2년 = ${M.rtWin||DATA.rtWin||''}, 매달 5일·20일 자동 갱신). 대장 아파트·단지 상세의 실거래 그래프와 거래 목록은 매일 새벽 갱신됩니다. 이후 거래·개발 계획은 반영되지 않으며, 원자료의 오류·누락이 있을 수 있습니다.</li>
+      <li>방구석 연구원이 AI와 함께 만들었습니다. 틀린 곳을 보시면 단지 상세의 '사실 제보'나 블로그 댓글로 알려 주세요. 공식 자료로 확인되면 고치고 변경 기록에 남깁니다. 단지 하나의 점수만 따로 고치지는 않습니다.</li>
       <li>매수 등 중요한 판단 전에는 실거래가·현장·공식 자료로 직접 확인해 주세요. 이용에 따른 판단과 결과의 책임은 이용자에게 있습니다.</li>
       <li>무료 서비스입니다. 상업적 이용은 삼가 주시고, 인용할 때는 출처(방구석 연구원, 우리동네 입지분석)를 밝혀 주세요.</li>
     </ul></section>

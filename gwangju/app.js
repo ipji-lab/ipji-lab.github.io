@@ -13,7 +13,7 @@ const M = DATA.meta, CX = DATA.cx, EVY = +(String(M.evalDate||'2026').slice(0,4)
 // v2.0.2 주민 사실 제보(구글 폼, 로그인·개인정보 없음). url이 비어 있으면 버튼을 보이지 않음. eName = 폼의 '단지 이름' 문항 entry 번호(미리 채움)
 const REPORT = {url:'https://docs.google.com/forms/d/e/1FAIpQLSc3SnLVg6TioQibcOIZ3Hk7ZUuz_NE0KTdB_lED757h9x0PVw/viewform', eName:'1097801489'};
 const reportBtn = c => REPORT.url ? `<section class="card pnone" style="text-align:center"><p class="note" style="margin:0 0 8px">이 단지 정보가 실제와 다른가요? 이름·연락처 없이 알려 주세요. 확인되면 반영하고 '주민 제보로 수정'이라고 표시합니다.</p><a class="vbtn" style="display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none" target="_blank" rel="noopener" href="${REPORT.url}${REPORT.eName?`?usp=pp_url&entry.${REPORT.eName}=${encodeURIComponent(c.n+' ('+c.gu+' '+c.dong+')')}`:''}">이 정보가 달라요 (사실 제보)</a></section>` : '';
-const APPV='v4.0.2';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
+const APPV='v4.0.3';   // 화면에 보이는 버전(상단·평가기준 아래·변경 기록과 같아야 함)
 const evLbl = () => { const p = String(M.evalDate||'').split('-'); return p.length===3 ? `’${p[0].slice(2)}.${+p[1]}.${+p[2]}` : (M.evalDate||''); };   // v1.9.9 자료 기준일(실거래 마지막 거래일)
 /* v1.7.4 연구원(11.6) 화면에 보이는 단지 이름 = 법정동 + 단지명. 화면에서만: 단지명 앞 '광주(광역시)'·법정동 이름과 끝 '아파트'를 빼고, 법정동 괄호(구 구분)도 뺌(구는 아랫줄에 있음).
    같은 동에서 이름이 겹치면 '아파트'를 남김. 검색·자료·계산은 원래 이름 그대로 */
@@ -1057,6 +1057,13 @@ function pkOf(b){ if(!TD||!b||b.p==null||!b.peak||b.pkw==null||(b.pkn||0)<3||!b.
   const d=Math.round((b.p/b.peak-1)*1000)/10;   // hi = 전고점이 바로 지금(최근 석 달)이고 시세가 그 이상 → '신고가'(+1% 같은 숫자는 같은 기간끼리 견준 값이라 뜻이 없음)
   return {p:b.p, peak:b.peak, pk:b.pk, pkn:b.pkn, pkw:b.pkw||3, d, hi:d>=0&&TD.months.indexOf(b.pk)>=N-3, mx:b.mx||null}; }
 const pkLbl=o=>o.hi?'신고가':pkTxt(o.d);
+// v4.0.3 전저점(연구원 ’27.1.2): 전고점 뒤 가장 낮았던 시세(시세 자료의 low·lk — 고점과 같은 석 달 중위 방식). 지금 시세가 그보다 낮으면 음수(전저점을 밑돎)
+function lowOf(b){ const o=pkOf(b); if(!o||b.low==null||!b.lk) return null; return {p:b.p, low:b.low, lk:b.lk, d:Math.round((b.p/b.low-1)*1000)/10}; }
+let LWC=null;
+function lowAll(){ if(typeof TD==='undefined'||!TD) return null; if(LWC&&LWC.td===TD) return LWC.m; const m=new Map(); for(const c of CX){ const o=pkPick(c), px=TD.px[c.id], w=o&&px?lowOf(px.b[o.bk]):null; m.set(c.id, w?Object.assign({bk:o.bk}, w):null); } LWC={td:TD, m}; return m; }
+const lowReady=()=>{ if(typeof TD==='undefined'||!TD) return false; if(TD.__low==null) TD.__low=Object.values(TD.px).some(p=>Object.values(p.b).some(b=>'low' in b)); return TD.__low; };
+const lowLbl=o=>pkTxt(o.d);
+const hiLbl=r=>Math.floor(r.d/10000)===NOWY?'올해 최고가':`’${String(r.d).slice(2,4)}년 최고가`;   // 해가 바뀐 뒤 지난해 거래에 '올해'가 붙지 않게
 const pkYM=s=>`’${String(s).slice(2,4)}.${+String(s).slice(5,7)}`;
 const pkYMD=d=>{ const s=String(d); return `’${s.slice(2,4)}.${+s.slice(4,6)}`; };
 function hxDefBand(c, px){ const ks=Object.keys(px.b), t=mainType(c), k=t?tBandOf(t.ex):null; return (k&&px.b[k])?k:(px.b[px.rep]?px.rep:ks[0]); }
@@ -1940,7 +1947,7 @@ function renderDeals(){ const B=$('dlBody'); if(!B||!DL) return; const rent=DS.k
     const price=rent?(r.mw?`${eok(r.p)} / ${r.mw.toLocaleString()}만`:eok(r.p)):eok(r.p);
     const x=[]; if(!rent&&!r.can&&r.pv!=null&&r.pv!==r.p) x.push(`<span class="${r.p>r.pv?'up':'dn'}">직전 ${dDiff(r.p-r.pv)}</span>`);
     let pkS=''; if(DS.k==='apt'&&!r.can&&c&&TD){ const b=((TD.px[c.id]||{}).b||{})[tBandOf(r.a)]; if(b&&b.peak&&b.pkw!=null&&(b.pkn||0)>=3){ const d=(r.p/b.peak-1)*100; pkS=`<span class="sub">전고점 <span class="${d<0?'dn':d>0?'up':''}">${pkTxt(d)}</span></span>`; } }   // v3.4.0 이 거래가 그 평형 전고점(석 달 중위)보다 몇 % 낮은지(줄을 따로: 오른쪽 칸이 넓어져 단지 이름이 밀리지 않게)
-    if(r.hi) x.push('<span class="mk hi">올해 최고가</span>'); if(r.dir) x.push('<span class="mk">직거래</span>'); if(r.can) x.push('<span class="mk">해제</span>'); if(rent&&r.nw) x.push(`<span class="mk">${r.nw}</span>`);
+    if(r.hi) x.push(`<span class="mk hi">${hiLbl(r)}</span>`); if(r.dir) x.push('<span class="mk">직거래</span>'); if(r.can) x.push('<span class="mk">해제</span>'); if(rent&&r.nw) x.push(`<span class="mk">${r.nw}</span>`);
     h+=`<${tag} class="drow${r.can?' can':''}"${c?` data-id="${c.id}"`:''}><span class="dl-l"><span class="dl-n">${g!=null?gPill(g):''}${c?dn(c):escH(r.n)}</span><span class="sub">${loc} · ${(+r.a).toFixed(1)}㎡(${Math.round(r.a*0.4)}평형) · ${r.f??'–'}층</span></span><span class="dl-r"><span class="pr">${price}</span><span class="sub">${x.join('')}</span>${pkS}</span></${tag}>`; }
   const span=R.length?`’${String(R[R.length-1].d).slice(2,4)}.${dMD(R[R.length-1].d)}~${dMD(R[0].d)} · ${R.length.toLocaleString()}건`:'';
   B.innerHTML=`<div class="dlc"><div class="seg" role="group">${[['apt','매매'],['silv','분양권'],['rent','전월세']].map(([v,t])=>`<button data-k="${v}" aria-pressed="${DS.k===v}">${t}</button>`).join('')}</div>
@@ -1954,28 +1961,24 @@ function renderDeals(){ const B=$('dlBody'); if(!B||!DL) return; const rent=DS.k
   const m=$('dlMore'); if(m) m.onclick=()=>{ const st=B.scrollTop; DS.n+=300; renderDeals(); B.scrollTop=st; }; }
 $('btnDeal').onclick=openDeals;
 // v3.4.0 전고점 화면(연구원 ’26.12.14): 전고점 대비를 한 줄로 세움 — 낮은 순(많이 내린 단지) · 높은 순(전고점을 넘은 단지부터)
-const PS={o:'a', gu:'', g:'', n:100};
-function openPk(){ const ov=$('ovPk'); ov.hidden=false;
-  ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="pkT"><div class="dh"><h2 id="pkT">전고점 대비</h2><button class="back" id="pkClose" aria-label="닫기">✕</button></div><div class="db" id="pkBody"><p class="note">자료를 불러오는 중…</p></div></div>`;
-  $('pkClose').onclick=()=>ov.hidden=true; ov.onclick=e=>{ if(e.target===ov) ov.hidden=true; };
-  loadDash().then(renderPk).catch(e=>{ $('pkBody').innerHTML=`<p class="note">시세 자료를 불러오지 못했습니다. (${e.message})</p>`; }); }
+const PS={o:'a', gu:'', g:'', n:100, m:'pk'};   // m = 'pk' 전고점 · 'low' 전저점(v4.0.3 소식 창 안의 칸)
 function renderPk(){ const B=$('pkBody'); if(!B) return; if(!pkReady()){ B.innerHTML='<p class="note">전고점 자료를 갱신하는 중입니다. 다음 실거래 갱신 뒤에 보입니다.</p>'; return; }
-  const m=pkAll(), gr=PS.g?PS.g.split('-').map(Number):null;
+  const low=PS.m==='low', SC=B.closest('.db')||B; if(low&&!lowReady()){ B.innerHTML='<p class="note">전저점 자료를 갱신하는 중입니다. 다음 실거래 갱신 뒤에 보입니다.</p>'; return; }
+  const m=low?lowAll():pkAll(), gr=PS.g?PS.g.split('-').map(Number):null;
   const R=CX.map(c=>({c,o:m.get(c.id)})).filter(r=>r.o&&(!PS.gu||r.c.gu===PS.gu)&&(!gr||((gradeOf(r.c)??10)>=gr[0]&&(gradeOf(r.c)??10)<=gr[1]))).sort((a,b)=>PS.o==='a'?a.o.d-b.o.d:b.o.d-a.o.d), show=R.slice(0,PS.n);
   const v=R.map(r=>r.o.d).sort((a,b)=>a-b), md=v.length?(v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2):null, over=v.filter(d=>d>0).length;
   const opt=(val,t,cur)=>`<option value="${val}"${String(cur)===String(val)?' selected':''}>${t}</option>`;
   let h=''; show.forEach((r,i)=>{ const c=r.c, o=r.o, g=gradeOf(c), a=(tBandName(c.id,o.bk).match(/전용 (\d+)㎡/)||['',''])[1];
-    h+=`<button class="drow" data-id="${c.id}"><span class="dl-l"><span class="dl-n">${g!=null?gPill(g):''}${dn(c)}</span><span class="sub">${c.gu} ${escH(c.dong)}${a?` · ${a}㎡`:''} · 전고점 ${eok(o.peak)}(${pkYM(o.pk)})</span></span><span class="dl-r"><span class="pr">${eok(o.p)}</span><span class="sub"><span class="${o.d<0?'dn':'up'}">${pkLbl(o)}</span></span></span></button>`; });
+    h+=`<button class="drow" data-id="${c.id}"><span class="dl-l"><span class="dl-n">${g!=null?gPill(g):''}${dn(c)}</span><span class="sub">${c.gu} ${escH(c.dong)}${a?` · ${a}㎡`:''} · ${low?`전저점 ${eok(o.low)}(${pkYM(o.lk)})`:`전고점 ${eok(o.peak)}(${pkYM(o.pk)})`}</span></span><span class="dl-r"><span class="pr">${eok(o.p)}</span><span class="sub"><span class="${o.d<0?'dn':'up'}">${low?lowLbl(o):pkLbl(o)}</span></span></span></button>`; });
   B.innerHTML=`<div class="dlc"><div class="seg" role="group">${[['a','낮은 순'],['d','높은 순']].map(([k,t])=>`<button data-k="${k}" aria-pressed="${PS.o===k}">${t}</button>`).join('')}</div>
-    <div class="dfil"><select data-f="gu" aria-label="구 고르기">${[['','광주 전체'],['동구','동구'],['서구','서구'],['남구','남구'],['북구','북구'],['광산구','광산구']].map(([k,t])=>opt(k,t,PS.gu)).join('')}</select><select data-f="g" aria-label="등급 고르기">${[['','등급 전체'],['1-3','1~3등급'],['4-6','4~6등급'],['7-9','7~9등급']].map(([k,t])=>opt(k,t,PS.g)).join('')}</select><span class="cnt">${R.length.toLocaleString()}곳${md!=null?` · 중위 ${pkTxt(md)}`:''}${over?` · 넘은 곳 ${over}`:''}</span></div></div>
+    <div class="dfil"><select data-f="gu" aria-label="구 고르기">${[['','광주 전체'],['동구','동구'],['서구','서구'],['남구','남구'],['북구','북구'],['광산구','광산구']].map(([k,t])=>opt(k,t,PS.gu)).join('')}</select><select data-f="g" aria-label="등급 고르기">${[['','등급 전체'],['1-3','1~3등급'],['4-6','4~6등급'],['7-9','7~9등급']].map(([k,t])=>opt(k,t,PS.g)).join('')}</select><span class="cnt">${R.length.toLocaleString()}곳${md!=null?` · 중위 ${pkTxt(md)}`:''}${low?(v.some(d=>d<0)?` · 밑돈 곳 ${v.filter(d=>d<0).length}`:''):(over?` · 넘은 곳 ${over}`:'')}</span></div></div>
     ${R.length?`<div class="dlist">${h}</div>`:'<p class="note">조건에 맞는 단지가 없습니다.</p>'}
     ${R.length>show.length?`<button class="btn" id="pkMore">더 보기 (${(R.length-show.length).toLocaleString()}곳 남음)</button>`:''}
-    <p class="note">큰 숫자는 대표 평형의 최근 3개월 실거래 중위(거래가 적으면 6개월)입니다. 최근 6개월 거래가 2건 미만인 단지는 빠집니다.</p>`;
-  B.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ PS.o=b.dataset.k; PS.n=100; renderPk(); B.scrollTop=0; });
-  B.querySelectorAll('.dfil select').forEach(e=>e.onchange=()=>{ PS[e.dataset.f]=e.value; PS.n=100; renderPk(); B.scrollTop=0; });
-  B.querySelectorAll('.drow[data-id]').forEach(b=>b.onclick=()=>{ $('ovPk').hidden=true; select(b.dataset.id); });
-  const mo=$('pkMore'); if(mo) mo.onclick=()=>{ const st=B.scrollTop; PS.n+=200; renderPk(); B.scrollTop=st; }; }
-$('btnPk').onclick=openPk;
+    <p class="note">큰 숫자는 대표 평형의 최근 3개월 실거래 중위(거래가 적으면 6개월)입니다. 최근 6개월 거래가 2건 미만인 단지는 빠집니다.${low?' 전저점은 전고점 뒤 석 달 실거래 중위가 가장 낮았던 때입니다.':''}</p>`;
+  B.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ PS.o=b.dataset.k; PS.n=100; renderPk(); SC.scrollTop=0; });
+  B.querySelectorAll('.dfil select').forEach(e=>e.onchange=()=>{ PS[e.dataset.f]=e.value; PS.n=100; renderPk(); SC.scrollTop=0; });
+  B.querySelectorAll('.drow[data-id]').forEach(b=>b.onclick=()=>{ $('ovNews').hidden=true; select(b.dataset.id); });
+  const mo=$('pkMore'); if(mo) mo.onclick=()=>{ const st=SC.scrollTop; PS.n+=200; renderPk(); SC.scrollTop=st; }; }
 
 // ───── v2.1.0 입주예정(연구원 ’26.11.12): 아직 준공 전인 단지(청약홈 모집공고 기준)와 연도별 입주 세대수 ─────
 function upPrice(u){ const T=(u.tys||[]).filter(t=>t.top); if(!T.length) return null; const e=T.filter(t=>{ const a=parseFloat(t.ty); return a>=80&&a<90; }); const L=e.length?e:[[...T].sort((a,b)=>(b.gen||0)-(a.gen||0))[0]]; const t=[...L].sort((a,b)=>b.top-a.top)[0]; return {a:Math.floor(parseFloat(t.ty)), top:t.top}; }
@@ -2053,10 +2056,17 @@ $('btnUpl').onclick=openUpList;
 // v3.8.0 소식(연구원 ’26.12.26 — 주간 변동 요약 · 많이 본 단지 · 관심 단지): 최근 14일 계약 신고(최고가 거래·거래 많은 단지), 많이 본 단지, 사용승인·새 모집공고, 최근 14일 등급 변동. 점수·등급 계산과 무관한 표시. 주소 끝 ?w=1 로 바로 열림
 let POP=null;
 function loadPop(){ if(POP) return Promise.resolve(POP); const base=String(window.__DASH||'').split('?')[0].replace(/rt\/trend\.json\.gz$/,''); return fetch(base+'pop.json?d='+kstDay().replace(/-/g,'')).then(r=>r.ok?r.json():null).then(d=>{ POP=(d&&Array.isArray(d.top))?d:{top:[]}; return POP; }).catch(()=>{ POP={top:[]}; return POP; }); }
-function openNews(){ const ov=$('ovNews'); ov.hidden=false;
-  ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="nwT"><div class="dh"><h2 id="nwT">소식</h2><button class="back" id="nwClose" aria-label="닫기">✕</button></div><div class="db" id="nwBody"><p class="note">자료를 불러오는 중…</p></div></div>`;
+let NWT='news';   // v4.0.3 연구원 ’27.1.2: 전고점 버튼을 빼고 소식 창 위쪽에 칸(소식 · 전고점 · 전저점)
+function openNews(tab){ const ov=$('ovNews'); ov.hidden=false; if(typeof tab==='string') NWT=tab;
+  ov.innerHTML=`<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="nwT"><div class="dh"><h2 id="nwT">소식</h2><button class="back" id="nwClose" aria-label="닫기">✕</button></div><div class="db"><div class="seg upv nwt" role="group">${[['news','소식'],['pk','전고점'],['low','전저점']].map(([v,t])=>`<button data-t="${v}" aria-pressed="${NWT===v}">${t}</button>`).join('')}</div><div id="nwBody"></div></div></div>`;
   $('nwClose').onclick=()=>ov.hidden=true; ov.onclick=e=>{ if(e.target===ov) ov.hidden=true; };
-  Promise.all([loadDeals().catch(()=>null), loadDash().catch(()=>null), xLoad().catch(()=>null), loadPop(), S.cmp.length?loadTx().catch(()=>null):null]).then(()=>{ if(!ov.hidden) renderNews(); }); }
+  ov.querySelectorAll('.nwt button').forEach(b=>b.onclick=()=>{ if(NWT===b.dataset.t) return; NWT=b.dataset.t; gcEv({path:'ui/news-'+NWT, title:'소식 창 '+b.textContent, event:true}); ov.querySelectorAll('.nwt button').forEach(x=>x.setAttribute('aria-pressed',x===b)); nwShow(); });
+  nwShow(); }
+function nwShow(){ const ov=$('ovNews'), B=$('nwBody'); if(!B) return; const sc=B.closest('.db'); if(sc) sc.scrollTop=0;
+  if(NWT==='news'){ B.innerHTML='<p class="note">자료를 불러오는 중…</p>';
+    Promise.all([loadDeals().catch(()=>null), loadDash().catch(()=>null), xLoad().catch(()=>null), loadPop(), S.cmp.length?loadTx().catch(()=>null):null]).then(()=>{ if(!ov.hidden&&NWT==='news') renderNews(); }); return; }
+  PS.m=NWT; PS.n=100; B.innerHTML='<div id="pkBody"><p class="note">자료를 불러오는 중…</p></div>';
+  loadDash().then(()=>{ if(!ov.hidden&&NWT!=='news') renderPk(); }).catch(e=>{ const q=$('pkBody'); if(q) q.innerHTML=`<p class="note">시세 자료를 불러오지 못했습니다. (${e.message})</p>`; }); }
 function renderNews(){ const B=$('nwBody'); if(!B) return; const CI=new Map(CX.map(c=>[c.id,c]));
   const dAgo=n=>+new Date(Date.now()+9*3600e3-n*864e5).toISOString().slice(0,10).replace(/-/g,''), d14=dAgo(14), iso=n=>{ const v=String(dAgo(n)); return `${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`; };
   const row=(c,main,sub,rt)=>`<button class="drow" data-id="${c.id}"><span class="dl-l"><span class="dl-n">${gradeOf(c)!=null?gPill(gradeOf(c)):''}${dn(c)}</span><span class="sub">${sub}</span></span><span class="dl-r"><span class="pr">${main}</span>${rt?`<span class="sub">${rt}</span>`:''}</span></button>`;
@@ -2065,9 +2075,8 @@ function renderNews(){ const B=$('nwBody'); if(!B) return; const CI=new Map(CX.m
   const F=S.cmp.map(id=>[CI.get(id),favDelta(id)]).filter(x=>x[0]&&x[1]);
   if(F.length) h+=head('관심 단지','별표한 단지의 변동')+F.map(([c,d])=>row(c,favTxt(d),meta(c))).join('');
   const R=(DL&&DL.apt||[]).filter(r=>r.d>=d14&&!r.can&&r.c);
-  if(R.length){ const pk=r=>{ if(r.dir||!TD) return null; const b=((TD.px[r.c.id]||{}).b||{})[tBandOf(r.a)]; return (b&&b.peak&&b.pkw!=null&&(b.pkn||0)>=3)?(r.p/b.peak-1)*100:null; };
-    const H=R.map(r=>[r,pk(r)]).filter(([r,d])=>(d!=null&&d>0)||(r.hi&&!r.dir)).sort((x,y)=>y[0].p-x[0].p).slice(0,10);   // 올해 최고가(같은 단지·면적의 올해 거래 중 최고) 또는 전고점보다 비싼 거래
-    if(H.length) h+=head('최고가 거래','최근 14일 계약')+H.map(([r,d])=>row(r.c,eok(r.p),`${r.c.gu} · ${(+r.a).toFixed(0)}㎡ · ${r.f??'–'}층 · ${dMD(r.d)}`,d!=null&&d>0?`전고점 ${pkTxt(d)}`:'올해 최고가')).join('');
+  if(R.length){ const H=R.filter(r=>r.hi&&!r.dir).sort((x,y)=>y.p-x.p).slice(0,10);   // 그해 같은 단지·면적 거래 중 최고가. v4.0.3 전고점 대비 숫자는 여기서 쓰지 않음(거래 한 건 기준이라 전고점 칸의 시세 기준 값과 달랐음)
+    if(H.length) h+=head('최고가 거래','최근 14일 계약')+H.map(r=>row(r.c,eok(r.p),`${r.c.gu} · ${(+r.a).toFixed(0)}㎡ · ${r.f??'–'}층 · ${dMD(r.d)}`,hiLbl(r))).join('');
     const M=new Map(); R.forEach(r=>M.set(r.c.id,(M.get(r.c.id)||0)+1)); const T=[...M].filter(x=>x[1]>=2).sort((x,y)=>y[1]-x[1]||CI.get(y[0]).u-CI.get(x[0]).u).slice(0,5);
     if(T.length) h+=head('거래 많은 단지',`최근 14일 계약 · 매매 ${R.length.toLocaleString()}건`)+T.map(([id,n])=>row(CI.get(id),`${n}건`,meta(CI.get(id)))).join(''); }
   const P=((POP&&POP.top)||[]).map(x=>[CI.get(x[0]),x[1]]).filter(x=>x[0]).slice(0,10);
@@ -2080,8 +2089,8 @@ function renderNews(){ const B=$('nwBody'); if(!B) return; const CI=new Map(CX.m
   B.innerHTML=h?`<div class="dlist">${h}</div><p class="note">출처: 국토교통부 실거래가 공개시스템(계약일 기준, 해제 제외). 많이 본 단지는 최근 14일 조회 3회 이상.</p>`:'<p class="note">보여 줄 소식이 없습니다.</p>';
   B.querySelectorAll('.drow[data-id]').forEach(b=>b.onclick=()=>{ $('ovNews').hidden=true; select(b.dataset.id); });
   B.querySelectorAll('.drow[data-up]').forEach(b=>b.onclick=()=>{ $('ovNews').hidden=true; openUp(b.dataset.up); }); }
-$('btnNews').onclick=openNews;
-if(/[?&]w=1(&|$)/.test(location.search)) setTimeout(openNews, 600);
+$('btnNews').onclick=()=>openNews('news');
+if(/[?&]w=1(&|$)/.test(location.search)) setTimeout(()=>openNews('news'), 600);
 
    // v1.3.0 광주 최종판: 내 조건으로 찾기 공개(보유 자금·대출 → 살 수 있는 집값, 찾는 면적, 내 가중치로 다시 매긴 순위)   // (v1.7~v1.2.8: 준비중 알림)
 
@@ -2393,6 +2402,6 @@ if (START_C) select(START_C);
 addEventListener('hashchange',()=>{ try{ const m=/^#c=([^&]+)/.exec(location.hash); if(!m) return; const id=decodeURIComponent(m[1]); if(id!==S.sel && CX.some(c=>c.id===id)) select(id); }catch(e){} });   // v2.6.0 잘못된 주소(%가 깨진 글자)여도 오류 없이 넘어감
 favInit();
 // v3.1.7 어느 탭을 쓰는지 집계(누른 횟수만. 개인정보·쿠키 없음) — 다음 개선 순서를 정하는 근거
-[['btnMine','mine','내 조건으로 찾기'],['btnTrend','trend','대장 아파트'],['btnDeal','deal','실거래'],['btnUpl','upl','입주예정'],['btnPk','pk','전고점'],['btnNews','news','소식'],['btnCmp','cmp','비교'],['btnMethod','method','평가기준']].forEach(([id,k,t])=>{ const b=$(id); if(b) b.addEventListener('click',()=>gcEv({path:'ui/tab-'+k, title:'탭 '+t, event:true})); });
+[['btnMine','mine','내 조건으로 찾기'],['btnTrend','trend','대장 아파트'],['btnDeal','deal','실거래'],['btnUpl','upl','입주예정'],['btnNews','news','소식'],['btnCmp','cmp','비교'],['btnMethod','method','평가기준']].forEach(([id,k,t])=>{ const b=$(id); if(b) b.addEventListener('click',()=>gcEv({path:'ui/tab-'+k, title:'탭 '+t, event:true})); });
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#mApply,#dtabs [data-go]'); if(!t) return; if(t.id==='mApply') gcEv({path:'ui/mine-go', title:'내 조건 → 지도에 표시', event:true}); else gcEv({path:'ui/dt-'+t.dataset.go, title:'상세 탭 '+t.textContent.trim(), event:true}); }, true);
 setTimeout(xLoad, 1800);   // v2.6.0 부가 자료(학교 찾기·등급 이력·어린이집·관리비)는 첫 화면이 뜬 뒤에 받음

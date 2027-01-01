@@ -135,11 +135,27 @@ def build(rows, cxs, today, src_text, silv=None, start=None, excl_direct=False, 
                 _m = _med([t[1] for t in _ts[j - 2:j + 1]])
                 if _best is None or _m > _best[0]: _best = (_m, M[i], 3, i - i0 + 1)
             if _best is None: _t = max(tb, key=lambda t: t[1]); _best = (_t[1], _t[0], 1, 1)
+            # v4.0.3 전저점(연구원 ’27.1.2 "소식 창에 전고점·전저점"): 전고점 뒤 가장 낮았던 시세. 고점과 같은 방식 — 고점 달과 겹치지 않는 석 달 3건 이상 구간의 중위가
+            #   (거래가 드문 시기는 12개월 안에 이어진 3건) 중 가장 낮은 값. 고점이 1건짜리이거나 고점 뒤에 그런 구간이 없으면 없음
+            _low = None
+            if _best[2] >= 3:
+                _ip = MI[_best[1]]
+                for i in sorted(_bm):
+                    if i - 2 <= _ip: continue
+                    _w = [p for j in (i - 2, i - 1, i) for p in _bm.get(j, [])]
+                    if len(_w) >= 3:
+                        _m = _med(_w)
+                        if _low is None or _m < _low[0]: _low = (_m, M[i])
+                for j in range(2, len(_ts)):
+                    i = MI[_ts[j][0]]; i0 = MI[_ts[j - 2][0]]
+                    if i0 <= _ip or i - i0 > 11 or sum(len(_bm.get(q, [])) for q in (i - 2, i - 1, i)) >= 3: continue
+                    _m = _med([t[1] for t in _ts[j - 2:j + 1]])
+                    if _low is None or _m < _low[0]: _low = (_m, M[i])
             last = max(tb, key=lambda t: t[3])
             d.update(p=p_now, c12=(round((p_now / p12 - 1) * 100, 1) if p12 and p_now else None), c36=(round((p_now / p36 - 1) * 100, 1) if p36 and p_now else None),
-                     peak=_best[0], pk=_best[1], pkn=_best[2], pkw=_best[3], vs=(round(p_now / _best[0] * 100) if p_now else None), last=[last[3], last[1], round(last[2], 1)])
+                     peak=_best[0], pk=_best[1], pkn=_best[2], pkw=_best[3], low=(_low[0] if _low else None), lk=(_low[1] if _low else None), vs=(round(p_now / _best[0] * 100) if p_now else None), last=[last[3], last[1], round(last[2], 1)])
         else:
-            d.update(p=None, c12=None, c36=None, peak=None, pk=None, pkn=None, pkw=None, vs=None, last=None)
+            d.update(p=None, c12=None, c36=None, peak=None, pk=None, pkn=None, pkw=None, low=None, lk=None, vs=None, last=None)
         if sv:
             d["sv"] = sparse(sv); d["svn"] = round(sum(t[4] for t in sv)); ls = max(sv, key=lambda t: t[3]); d["svl"] = [ls[3], ls[1], round(ls[2], 1)]
         return d
